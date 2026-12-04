@@ -28,7 +28,7 @@ Live-sync makes snapshots repeated work. Today each snapshot makes C# categorize
 
 ### Phase 1: Thin connector contract
 
-**Status:** implemented on `main`, pending manual verification in AutoCAD (see `docs/superpowers/plans/2026-10-06-phase1-thin-connector-contract.md`, Task 4 step 4). Protocol version is now 3; versions 2 and 3 are accepted.
+**Status:** implemented on `main`, pending manual verification in AutoCAD (see `docs/plans/2026-10-06-phase1-thin-connector-contract.md`, Task 4 step 4). Protocol version is now 3; versions 2 and 3 are accepted.
 
 Define the slim IPC surface between the Rust app and the AutoCAD connector.
 
@@ -42,7 +42,7 @@ Define the slim IPC surface between the Rust app and the AutoCAD connector.
 
 ### Phase 2: Move categorization, memory, and config to Rust
 
-**Status:** implemented on `main`, pending manual verification in AutoCAD (see `docs/superpowers/plans/2026-10-06-phase2-rust-owns-data.md`, Task 5 step 2). The C# categorizer, memory store, config, and WPF editor are intentionally still present for the WPF fallback, `LSR`, and `SettingsCommand`; they are removed in Phase 4. Cross-language parity is pinned by goldens in `tests/parity/`.
+**Status:** implemented on `main`, pending manual verification in AutoCAD (see `docs/plans/2026-10-06-phase2-rust-owns-data.md`, Task 5 step 2). The C# categorizer, memory store, config, and WPF editor are intentionally still present for the WPF fallback, `LSR`, and `SettingsCommand`; they are removed in Phase 4. Cross-language parity is pinned by goldens in `tests/parity/`.
 
 - Rust loads the layer dictionary, categorizes the standard's layers, and owns the translation-memory file (read/write, import/export used by the Settings command).
 - Rust reads and writes plugin config and user preferences.
@@ -58,7 +58,7 @@ Define the slim IPC surface between the Rust app and the AutoCAD connector.
 
 ### Phase 3: Live-sync and unsaved-mapping protection
 
-**Status:** implemented on main, awaiting manual verification (see docs/superpowers/plans/2026-10-06-phase3-manual-checklist.md).
+**Status:** implemented on main, awaiting manual verification (see docs/plans/2026-10-06-phase3-manual-checklist.md).
 
 **Live-sync**
 - Rust polls the change token about once a second while the window is open and visible; the connector also raises a "changed" flag from `DocumentActivated` so drawing switches show up immediately.
@@ -77,7 +77,7 @@ Define the slim IPC surface between the Rust app and the AutoCAD connector.
 
 ### Phase 4: Move the `LSR` flow to Rust and remove WPF
 
-**Status:** implemented on `main` as Beta 1.4.0, awaiting manual verification (see `docs/superpowers/plans/2026-10-07-phase4-manual-checklist.md`). Not yet released.
+**Status:** implemented on `main` as Beta 1.4.0, awaiting manual verification (see `docs/plans/2026-10-07-phase4-manual-checklist.md`). Not yet released.
 
 - Move the `LSR` match-preview flow (`StandardizeCommand`, `PreviewDialog`) and its supporting dialogs to Rust, or fold them into the mapping window.
 - Remove the WPF mapping editor, its fallback path, `LayerEditorViewModel`, `NodeGraphWindow`, the other WPF dialogs, `Nodify`, and the unused `RustNativeBridge` P/Invoke wrapper unless a concrete need appears.
@@ -104,7 +104,7 @@ Define the slim IPC surface between the Rust app and the AutoCAD connector.
 
 ## Open questions
 
-The three Phase 3 questions below are resolved (see `docs/superpowers/specs/2026-10-06-phase3-live-sync-design.md`): unapplied mappings warn only, with no persistence; the drawing-switch indicator is a footer note with no click-to-switch; the poll interval is 1 second always.
+The three Phase 3 questions below are resolved (see `docs/specs/2026-10-06-phase3-live-sync-design.md`): unapplied mappings warn only, with no persistence; the drawing-switch indicator is a footer note with no click-to-switch; the poll interval is 1 second always.
 
 1. Should unsaved mappings persist across an AutoCAD restart, or only warn on close?
 2. On a drawing switch with unapplied mappings in the drawing being left: keep silently per-drawing (current proposal), or also show a small indicator on the window?
