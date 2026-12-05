@@ -187,7 +187,7 @@ impl MappingEditor {
         let mut remember = None;
         let mut purge = false;
         let footer_width = (ctx.content_rect().width() - 48.0).max(320.0);
-        let footer_area = egui::Area::new(Id::new("mapping_status_bar"))
+        let footer_area = egui::Area::new(Id::unique("mapping_status_bar"))
             .anchor(Align2::CENTER_BOTTOM, egui::vec2(0.0, -18.0))
             .order(egui::Order::Foreground)
             .show(ctx, |ui| {
@@ -500,7 +500,7 @@ impl MappingEditor {
                 false,
                 target_selected,
             );
-            let response = ui.interact(*rect, Id::new(("target-layer", name)), Sense::click());
+            let response = ui.interact(*rect, Id::unique(("target-layer", name)), Sense::click());
             if response.clicked() {
                 self.selected_target = if target_selected {
                     None
@@ -579,7 +579,7 @@ impl MappingEditor {
 
             let response = ui.interact(
                 *rect,
-                Id::new(("source-layer", name)),
+                Id::unique(("source-layer", name)),
                 Sense::click_and_drag(),
             );
             let context_sources =
@@ -1022,7 +1022,7 @@ impl MappingEditor {
 
             let response = ui.interact(
                 row.intersect(target_rows_rect),
-                Id::new(("column-target", name)),
+                Id::unique(("column-target", name)),
                 Sense::click(),
             );
             if response.clicked() {
@@ -1110,7 +1110,7 @@ impl MappingEditor {
 
             let response = ui.interact(
                 row.intersect(source_rows_rect),
-                Id::new(("column-source", name)),
+                Id::unique(("column-source", name)),
                 Sense::click_and_drag(),
             );
             if response.clicked() {
@@ -1244,7 +1244,7 @@ impl MappingEditor {
         if clickable_subtitle {
             let response = ui.interact(
                 subtitle_rect,
-                Id::new("column_target_standard_name"),
+                Id::unique("column_target_standard_name"),
                 Sense::click(),
             );
             if response.hovered() {
@@ -1586,7 +1586,7 @@ impl MappingEditor {
             if is_target {
                 let response = ui.interact(
                     subtitle_rect,
-                    Id::new("node_target_standard_name"),
+                    Id::unique("node_target_standard_name"),
                     Sense::click(),
                 );
                 if response.hovered() {
@@ -1971,7 +1971,7 @@ impl MappingEditor {
         empty_count: usize,
     ) -> bool {
         let mut open_settings = false;
-        egui::Area::new(Id::new("mapping_legend"))
+        egui::Area::new(Id::unique("mapping_legend"))
             .fixed_pos(egui::pos2(24.0, 20.0))
             .order(egui::Order::Foreground)
             .show(ctx, |ui| {
@@ -2094,7 +2094,7 @@ impl MappingEditor {
         template_name: &str,
     ) -> bool {
         let mut choose_standard = false;
-        egui::Area::new(Id::new("mapping_target_filters"))
+        egui::Area::new(Id::unique("mapping_target_filters"))
             .anchor(Align2::RIGHT_TOP, egui::vec2(-20.0, 20.0))
             .order(egui::Order::Foreground)
             .show(ctx, |ui| {
@@ -2223,7 +2223,7 @@ impl MappingEditor {
                         let grip_rect = Rect::from_min_max(corner - Vec2::splat(22.0), corner);
                         let grip = ui.interact(
                             grip_rect,
-                            Id::new("target_filter_height_grip"),
+                            Id::unique("target_filter_height_grip"),
                             Sense::drag(),
                         );
                         if grip.hovered() || grip.dragged() {
@@ -2496,8 +2496,12 @@ fn draw_mode_switch(ui: &mut egui::Ui, column_mode: bool) -> bool {
     let half = rect.width() * 0.5;
     let node_rect = Rect::from_min_max(rect.min, Pos2::new(rect.left() + half, rect.bottom()));
     let column_rect = Rect::from_min_max(Pos2::new(rect.left() + half, rect.top()), rect.max);
-    let node_response = ui.interact(node_rect, Id::new("mapping-mode-node"), Sense::click());
-    let column_response = ui.interact(column_rect, Id::new("mapping-mode-column"), Sense::click());
+    let node_response = ui.interact(node_rect, Id::unique("mapping-mode-node"), Sense::click());
+    let column_response = ui.interact(
+        column_rect,
+        Id::unique("mapping-mode-column"),
+        Sense::click(),
+    );
 
     let thumb_rect = if column_mode {
         Rect::from_min_max(

@@ -753,7 +753,7 @@ impl LayerStandardizerApp {
         if !self.notice_visible {
             return;
         }
-        egui::Area::new(egui::Id::new("first_run_notice"))
+        egui::Area::new(egui::Id::unique("first_run_notice"))
             .anchor(egui::Align2::CENTER_TOP, egui::vec2(0.0, 12.0))
             .order(egui::Order::Foreground)
             .show(ctx, |ui| {
@@ -823,7 +823,7 @@ impl LayerStandardizerApp {
         let width = 440.0;
         let default_pos = ctx.content_rect().center() - egui::vec2(width / 2.0, 220.0);
         egui::Window::new("Settings")
-            .id(egui::Id::new("settings_panel"))
+            .id(egui::Id::unique("settings_panel"))
             .open(&mut open)
             .collapsible(false)
             .resizable(true)
@@ -1435,7 +1435,7 @@ impl LayerStandardizerApp {
         let text = close_dialog::dialog_message(&reason, &name, count, &others, apply_offered);
         let mut choice = None;
         egui::Window::new("Layer Herder")
-            .id(egui::Id::new("close_dialog"))
+            .id(egui::Id::unique("close_dialog"))
             .collapsible(false)
             .resizable(false)
             .order(egui::Order::Tooltip)

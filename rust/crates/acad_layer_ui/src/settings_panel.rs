@@ -73,7 +73,11 @@ pub fn shorten_path_for_display(path: &str) -> String {
     if parts.len() <= 2 {
         return path.to_string();
     }
-    let lead = if path.starts_with(['\\', '/']) { sep.to_string() } else { String::new() };
+    let lead = if path.starts_with(['\\', '/']) {
+        sep.to_string()
+    } else {
+        String::new()
+    };
     format!("{lead}{}{sep}…{sep}{}", parts[0], parts[parts.len() - 1])
 }
 
@@ -198,10 +202,7 @@ mod tests {
 
     #[test]
     fn project_links_point_at_the_project() {
-        assert_eq!(
-            PROJECT_WEBSITE_URL,
-            "https://layerherd.com/"
-        );
+        assert_eq!(PROJECT_WEBSITE_URL, "https://layerherd.com/");
         assert_eq!(PROJECT_REPO_URL, "https://github.com/yiannias/LayerHerder");
     }
 
