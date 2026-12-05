@@ -8,7 +8,7 @@
 
 **Tech Stack:** Rust (`serde`, egui/eframe, `rfd`), C# (net48 / net8.0-windows / net10.0-windows, xunit), Inno Setup installer.
 
-**Spec:** `docs/superpowers/specs/2026-10-07-phase4-remove-wpf-design.md`. Builds on Phases 1 to 3 (Beta 1.3.0).
+**Spec:** `docs/specs/2026-10-07-phase4-remove-wpf-design.md`. Builds on Phases 1 to 3 (Beta 1.3.0).
 
 ## Global Constraints
 
@@ -37,7 +37,7 @@
 - Rust: `acad_layer_core/src/config.rs` (`set_memory_path`), `acad_layer_core/src/memory.rs` (`ImportReport`, `import_from`, `export_to`), `acad_layer_ui/src/settings_panel.rs` (new: panel state, pure helpers), `acad_layer_ui/src/launch.rs` (new: argument parsing), `acad_layer_ui/src/data.rs` (`switch_memory_file`), `acad_layer_ui/src/main.rs` and `mapping_editor.rs` (wiring, Settings button, banner).
 - C#: `Core/NoticePolicy.cs` and `Core/LaunchGuard.cs` (new, pure), `Core/RustUiLauncher.cs`, `Commands/MappingsCommand.cs` (single handler), `Core/LayerApplier.cs`, `Core/LayerReader.cs`, `Commands/UndoCommand.cs` (new), `Core/IpcBridgeServer.cs` (trim).
 - Tests: `tests/AcLayerStandardizer.Tests/NoticePolicyTests.cs`, `LaunchGuardTests.cs`, `InstallerScriptTests.cs` (new).
-- Docs: `docs/superpowers/plans/2026-10-07-phase4-manual-checklist.md`, `docs/release-notes-beta-1.4.0.md`, `docs/plan-1.3.md`.
+- Docs: `docs/plans/2026-10-07-phase4-manual-checklist.md`, `docs/release-notes-beta-1.4.0.md`, `docs/plan-1.3.md`.
 
 ---
 
@@ -278,7 +278,7 @@
 
 ### Task 14: Manual checklist, docs, final verification
 
-**Files:** Create `docs/superpowers/plans/2026-10-07-phase4-manual-checklist.md`. Modify `docs/plan-1.3.md`.
+**Files:** Create `docs/plans/2026-10-07-phase4-manual-checklist.md`. Modify `docs/plan-1.3.md`.
 
 **Interfaces:** The checklist is for a non-developer (plain language, the same format as `2026-10-06-phase3-manual-checklist.md`: backup first with an unmissable restore block, numbered steps with expected results and pass/fail boxes, a results table). Sections: A every entry point (`LSR`, `LSTDR`, `LAYERSTANDARDIZER`, `STD_Mappings`, ribbon button, menu item) opens the mapping window directly, with no welcome dialog; B the Settings button and panel (opens over the canvas, closes with its X); C Standards File label (name, "Unavailable:" in amber when missing, Change... works); D Memory File (Change... to a new path, Import... of a file with new and existing entries including the "Imported N mappings. M were new." text, Export... and re-import, a corrupt memory file is refused with a message and the old one stays); E the beta notice shows once per AutoCAD session as a banner, can be dismissed, does not return on a second open, and is always in Settings; F typing `LSR` again while the window is open brings it forward; G the failure message: with Chris's permission and a UAC prompt, rename `acad_layer_ui.exe` in one `Contents\R2x` folder, run `LSR`, expect the plain message with the folder, then rename it back (restore step cannot be skipped); H `ACLAYERSTD.UndoStandardization` after an Apply still restores the layers; I a short Phase 3 smoke check (drawing switch, close protection, quit protection); J the removed commands (`STD_Settings`, `ApplyStandardization`) report "Unknown command". Update `docs/plan-1.3.md`: Phase 4 status "implemented on main, awaiting manual verification (see the checklist)" and remove from the post-1.3 list the items this phase made obsolete.
 

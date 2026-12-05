@@ -8,7 +8,7 @@
 
 **Tech Stack:** C# (net48 / net8.0-windows / net10.0-windows, xunit), Rust (`serde`, `serde_json`, egui/eframe), named-pipe JSON protocol version 4.
 
-**Spec:** `docs/superpowers/specs/2026-10-06-phase3-live-sync-design.md`. Builds on Phase 1 (`2026-10-06-phase1-thin-connector-contract.md`) and Phase 2 (`2026-10-06-phase2-rust-owns-data.md`). Two names differ from the spec text: the by-id layer read is `GetLayersForDrawing` (a `GetDrawingLayers` request already exists), and the connector gets a `ReplayClose` request (Task 7).
+**Spec:** `docs/specs/2026-10-06-phase3-live-sync-design.md`. Builds on Phase 1 (`2026-10-06-phase1-thin-connector-contract.md`) and Phase 2 (`2026-10-06-phase2-rust-owns-data.md`). Two names differ from the spec text: the by-id layer read is `GetLayersForDrawing` (a `GetDrawingLayers` request already exists), and the connector gets a `ReplayClose` request (Task 7).
 
 ## Global Constraints
 
@@ -232,7 +232,7 @@
 
 ### Task 9: Quit handling (needs a live AutoCAD; ask Chris before launching anything)
 
-**Files:** Modify `Core/ActiveDrawingTracker.cs` (or a new `Core/QuitGuard.cs`), `docs/superpowers/specs/2026-10-06-phase3-live-sync-design.md` (record the outcome).
+**Files:** Modify `Core/ActiveDrawingTracker.cs` (or a new `Core/QuitGuard.cs`), `docs/specs/2026-10-06-phase3-live-sync-design.md` (record the outcome).
 
 **Interfaces:**
 - Consumes: `CloseGuard.ShouldVeto(..., drawingId: null, ...)` (Task 7), the `CloseBlocked {kind:"quit"}` event and its dialog (Task 8).
@@ -246,7 +246,7 @@
 
 ### Task 10: Full verification and the manual checklist
 
-**Files:** Create `docs/superpowers/plans/2026-10-06-phase3-manual-checklist.md`. Modify `docs/plan-1.3.md` (mark Phase 3 status).
+**Files:** Create `docs/plans/2026-10-06-phase3-manual-checklist.md`. Modify `docs/plan-1.3.md` (mark Phase 3 status).
 
 - [ ] **Step 1:** Run `.\build.ps1` (not piped). Expected: Rust all green, C# tests green on net48, net8.0 and net10.0, installer built. Report the real counts.
 - [ ] **Step 2:** Write the checklist for Chris, each item with the expected result: switch between two drawings; edit a layer in the Layer Properties palette; connect layers, switch away and back; footer note appears and clears; close a drawing with unapplied connections (Apply, Discard, Cancel each once); close the window with unapplied connections; quit AutoCAD with unapplied connections (per Task 9's outcome); work with no drawing open; same filename in two folders; stop the window and confirm closing a drawing is not blocked.

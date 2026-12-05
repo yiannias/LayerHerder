@@ -8,7 +8,7 @@
 
 **Tech Stack:** Rust (`serde`, `serde_json`), C# (net48 / net8.0-windows / net10.0-windows, xunit), shared golden JSON fixtures.
 
-**Spec:** `docs/plan-1.3.md`, section "Phase 2: Move categorization, memory, and config to Rust". Builds on Phase 1 (`docs/superpowers/plans/2026-10-06-phase1-thin-connector-contract.md`).
+**Spec:** `docs/plan-1.3.md`, section "Phase 2: Move categorization, memory, and config to Rust". Builds on Phase 1 (`docs/plans/2026-10-06-phase1-thin-connector-contract.md`).
 
 ## Global Constraints
 
