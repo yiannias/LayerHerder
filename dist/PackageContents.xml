@@ -33,6 +33,7 @@
         <Command Local="STANDARDIZELAYERS" Global="STANDARDIZELAYERS" />
         <Command Local="LAYERSTANDARDIZER" Global="LAYERSTANDARDIZER" />
         <Command Local="UNDOSTANDARDIZATION" Global="UNDOSTANDARDIZATION" />
+        <Command Local="LH_RUNPENDING" Global="LH_RUNPENDING" />
       </Commands>
     </ComponentEntry>
   </Components>
@@ -55,6 +56,7 @@
         <Command Local="STANDARDIZELAYERS" Global="STANDARDIZELAYERS" />
         <Command Local="LAYERSTANDARDIZER" Global="LAYERSTANDARDIZER" />
         <Command Local="UNDOSTANDARDIZATION" Global="UNDOSTANDARDIZATION" />
+        <Command Local="LH_RUNPENDING" Global="LH_RUNPENDING" />
       </Commands>
     </ComponentEntry>
   </Components>
@@ -77,6 +79,7 @@
         <Command Local="STANDARDIZELAYERS" Global="STANDARDIZELAYERS" />
         <Command Local="LAYERSTANDARDIZER" Global="LAYERSTANDARDIZER" />
         <Command Local="UNDOSTANDARDIZATION" Global="UNDOSTANDARDIZATION" />
+        <Command Local="LH_RUNPENDING" Global="LH_RUNPENDING" />
       </Commands>
     </ComponentEntry>
   </Components>

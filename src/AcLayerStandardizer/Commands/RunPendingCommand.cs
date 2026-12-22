@@ -23,7 +23,7 @@ public static class RunPendingCommand
         document.SendStringToExecute($"ACLAYERSTD.{Name} ", true, false, false);
     }
 
-    [CommandMethod("ACLAYERSTD", Name, CommandFlags.Modal)]
+    [CommandMethod("ACLAYERSTD", "LH_RUNPENDING", CommandFlags.Modal)]
     public static void RunPending()
     {
         var run = _pending;
