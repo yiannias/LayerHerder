@@ -5,6 +5,7 @@ version = 4
 [[package]]
 name = "acad_bridge"
 version = "0.1.0"
+source = "git+https://github.com/yiannias/AcadBridgeKit?rev=8f66c3f6da61687a772fbb148c71494eadb7d9eb#8f66c3f6da61687a772fbb148c71494eadb7d9eb"
 dependencies = [
  "serde",
  "serde_json",
@@ -2135,6 +2136,7 @@ dependencies = [
 [[package]]
 name = "spatial-ui-kit"
 version = "0.1.0"
+source = "git+https://github.com/yiannias/SpatialUiKit?rev=2ad93e85670da50f604a0bf0b5c23bc42a29c048#2ad93e85670da50f604a0bf0b5c23bc42a29c048"
 dependencies = [
  "egui",
  "egui_dock",
@@ -3052,11 +3054,3 @@ name = "zmij"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
-
-[[patch.unused]]
-name = "spatial-hatch-kit"
-version = "0.1.0"
-
-[[patch.unused]]
-name = "spatial-geometry"
-version = "0.1.0"

@@ -3,6 +3,7 @@ use acad_layer_ipc::{LayerMapping, PropertyMatchSettings, TargetFilter};
 use egui::{
     Align2, Color32, CursorIcon, FontId, Id, Painter, Pos2, Rect, RichText, Sense, Stroke, Vec2,
 };
+use spatial_ui_kit::{choice_toggle::choice_toggle, slider::round_slider};
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
@@ -2005,10 +2006,7 @@ impl MappingEditor {
                         filter_button(ui, "Memory Match", MEMORY_BLUE, &mut self.show_memory);
                         filter_button(ui, "Heuristic Match", YELLOW, &mut self.show_heuristic);
                         ui.horizontal(|ui| {
-                            ui.add(
-                                egui::Slider::new(&mut self.confidence, 0.6..=1.0)
-                                    .show_value(false),
-                            );
+                            round_slider(ui, &mut self.confidence, 0.6..=1.0, None);
                             ui.label(
                                 RichText::new(format!("{:.0}%", self.confidence * 100.0))
                                     .size(10.0)
@@ -2355,12 +2353,6 @@ fn column_stop_label(stop: usize) -> String {
     }
 }
 
-/// The slider stop nearest to pointer x, for a track running from `left` to `right`.
-fn stop_at_position(x: f32, left: f32, right: f32) -> usize {
-    let fraction = ((x - left) / (right - left)).clamp(0.0, 1.0);
-    (fraction * MAX_COLUMN_STOP as f32).round() as usize
-}
-
 /// World x of the left edge of the Source group: its last column sits beside the
 /// Target group, so extra columns grow to the left.
 fn source_group_left(columns: usize) -> f32 {
@@ -2430,121 +2422,26 @@ fn filter_button(ui: &mut egui::Ui, label: &str, color: Color32, enabled: &mut b
     }
 }
 
-/// Slider in the footer's mode-switch style: a dark pill with a blue thumb that snaps
-/// between "Auto" and 1..=8 node columns. Returns the (possibly changed) stop.
+/// The kit's slider over "Auto" and 1..=8 node columns, with the current stop named
+/// beside it (the footer lays out right to left, so the name sits on the left).
+/// Returns the (possibly changed) stop.
 fn draw_columns_slider(ui: &mut egui::Ui, stop: usize) -> usize {
-    let (rect, response) = ui.allocate_exact_size(Vec2::new(262.0, 34.0), Sense::click_and_drag());
-    let painter = ui.painter();
-    painter.rect_filled(rect, 17.0, Color32::from_rgb(37, 37, 37));
-    painter.rect_stroke(
-        rect,
-        17.0,
-        Stroke::new(1.0, Color32::from_rgb(102, 102, 102)),
-        egui::StrokeKind::Inside,
+    let mut value = stop as f64;
+    round_slider(ui, &mut value, 0.0..=MAX_COLUMN_STOP as f64, Some(1.0))
+        .on_hover_text("Node columns per side (Auto wraps at 25 nodes per column)");
+    let stop = value.round() as usize;
+    ui.label(
+        RichText::new(column_stop_label(stop))
+            .size(13.0)
+            .color(Color32::WHITE),
     );
-
-    let track_left = rect.left() + 96.0;
-    let track_right = rect.right() - 18.0;
-    let stop_x = |stop: usize| {
-        track_left + (track_right - track_left) * stop as f32 / MAX_COLUMN_STOP as f32
-    };
-    let stop = if response.dragged() || response.is_pointer_button_down_on() {
-        response
-            .interact_pointer_pos()
-            .map_or(stop, |pos| stop_at_position(pos.x, track_left, track_right))
-    } else {
-        stop
-    };
-
-    painter.text(
-        Pos2::new(rect.left() + 16.0, rect.center().y),
-        Align2::LEFT_CENTER,
-        column_stop_label(stop),
-        FontId::proportional(13.0),
-        Color32::WHITE,
-    );
-    painter.line_segment(
-        [
-            Pos2::new(track_left, rect.center().y),
-            Pos2::new(track_right, rect.center().y),
-        ],
-        Stroke::new(2.0, Color32::from_rgb(102, 102, 102)),
-    );
-    for tick in 0..=MAX_COLUMN_STOP {
-        painter.circle_filled(
-            Pos2::new(stop_x(tick), rect.center().y),
-            2.5,
-            Color32::from_rgb(130, 130, 130),
-        );
-    }
-    painter.circle_filled(Pos2::new(stop_x(stop), rect.center().y), 11.0, BLUE);
-    response.on_hover_text("Node columns per side (Auto wraps at 25 nodes per column)");
     stop
 }
 
 fn draw_mode_switch(ui: &mut egui::Ui, column_mode: bool) -> bool {
-    let (rect, _) = ui.allocate_exact_size(Vec2::new(136.0, 34.0), Sense::hover());
-    let painter = ui.painter();
-    painter.rect_filled(rect, 17.0, Color32::from_rgb(37, 37, 37));
-    painter.rect_stroke(
-        rect,
-        17.0,
-        Stroke::new(1.0, Color32::from_rgb(102, 102, 102)),
-        egui::StrokeKind::Inside,
-    );
-
-    let half = rect.width() * 0.5;
-    let node_rect = Rect::from_min_max(rect.min, Pos2::new(rect.left() + half, rect.bottom()));
-    let column_rect = Rect::from_min_max(Pos2::new(rect.left() + half, rect.top()), rect.max);
-    let node_response = ui.interact(node_rect, Id::unique("mapping-mode-node"), Sense::click());
-    let column_response = ui.interact(
-        column_rect,
-        Id::unique("mapping-mode-column"),
-        Sense::click(),
-    );
-
-    let thumb_rect = if column_mode {
-        Rect::from_min_max(
-            Pos2::new(rect.left() + half + 3.0, rect.top() + 3.0),
-            Pos2::new(rect.right() - 3.0, rect.bottom() - 3.0),
-        )
-    } else {
-        Rect::from_min_max(
-            Pos2::new(rect.left() + 3.0, rect.top() + 3.0),
-            Pos2::new(rect.left() + half - 3.0, rect.bottom() - 3.0),
-        )
-    };
-    painter.rect_filled(thumb_rect, 14.0, BLUE);
-    painter.text(
-        Pos2::new(node_rect.center().x, rect.center().y),
-        Align2::CENTER_CENTER,
-        "Node",
-        FontId::proportional(13.0),
-        if column_mode {
-            Color32::from_rgb(175, 175, 175)
-        } else {
-            Color32::WHITE
-        },
-    );
-    painter.text(
-        Pos2::new(column_rect.center().x, rect.center().y),
-        Align2::CENTER_CENTER,
-        "Column",
-        FontId::proportional(13.0),
-        if column_mode {
-            Color32::WHITE
-        } else {
-            Color32::from_rgb(175, 175, 175)
-        },
-    );
-
-    if node_response.clicked() {
-        false
-    } else if column_response.clicked() {
-        true
-    } else {
-        column_mode
-    }
+    let mut column_mode = column_mode;
+    choice_toggle(ui, &mut column_mode, &[(false, "Node"), (true, "Column")]);
+    column_mode
 }
 
 fn property_toggle(ui: &mut egui::Ui, label: &str, value: &mut bool) {
@@ -2751,20 +2648,38 @@ mod tests {
     }
 
     #[test]
-    fn a_pointer_position_picks_the_nearest_slider_stop() {
-        assert_eq!(stop_at_position(100.0, 100.0, 180.0), 0);
-        assert_eq!(stop_at_position(180.0, 100.0, 180.0), MAX_COLUMN_STOP);
-        assert_eq!(stop_at_position(140.0, 100.0, 180.0), 4);
-        assert_eq!(
-            stop_at_position(-50.0, 100.0, 180.0),
-            0,
-            "clamped on the left"
-        );
-        assert_eq!(
-            stop_at_position(900.0, 100.0, 180.0),
-            MAX_COLUMN_STOP,
-            "clamped on the right"
-        );
+    fn pressing_the_slider_picks_the_stop_under_the_pointer() {
+        let ctx = egui::Context::default();
+        let mut stop = 0;
+        let mut frame = |events: Vec<egui::Event>| {
+            let mut left_edge = Pos2::ZERO;
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::splat(300.0))),
+                    events,
+                    ..Default::default()
+                },
+                |ui| {
+                    left_edge = ui.cursor().left_top();
+                    stop = draw_columns_slider(ui, stop);
+                },
+            );
+            // Nothing renders here, so the font textures are dropped on purpose.
+            output.textures_delta.clear();
+            (left_edge, stop)
+        };
+        let (left_edge, _) = frame(Vec::new());
+        // Well past the right end of the track, on the slider's own row.
+        let width = ctx.global_style().spacing.slider_width;
+        let at = left_edge + Vec2::new(width - 1.0, 8.0);
+        frame(vec![egui::Event::PointerMoved(at)]);
+        frame(vec![egui::Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed: true,
+            modifiers: egui::Modifiers::NONE,
+        }]);
+        assert_eq!(frame(Vec::new()).1, MAX_COLUMN_STOP);
     }
 
     #[test]
