@@ -52,6 +52,10 @@ public sealed class EntityState
     public long Handle { get; set; }
     public string Layer { get; set; } = "";
 
+    /// <summary>The layer the Apply left it on.</summary>
+    public string NewLayer { get; set; } = "";
+    public bool IsVertex { get; set; }
+
     /// <summary>Set only when "make ByLayer" changed the object's own properties.</summary>
     public ColorState? Color { get; set; }
     public string? Linetype { get; set; }

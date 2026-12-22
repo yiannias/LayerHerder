@@ -88,10 +88,13 @@ internal static class LayerStates
 
     internal static void RestoreOverrides(Entity entity, EntityState state)
     {
-        if (state.Color is not null) entity.Color = ToColor(state.Color);
-        if (state.Linetype is not null) entity.Linetype = state.Linetype;
-        if (state.LineWeight is not null) entity.LineWeight = LayerApplier.ParseLineWeight(state.LineWeight);
-        if (state.TransparencyMethod is not null)
+        // Only what is still ByLayer: anything set since the Apply is later work.
+        if (state.Color is not null && entity.Color.IsByLayer) entity.Color = ToColor(state.Color);
+        if (state.Linetype is not null && entity.Linetype.Equals("ByLayer", StringComparison.OrdinalIgnoreCase))
+            entity.Linetype = state.Linetype;
+        if (state.LineWeight is not null && entity.LineWeight == LineWeight.ByLayer)
+            entity.LineWeight = LayerApplier.ParseLineWeight(state.LineWeight);
+        if (state.TransparencyMethod is not null && entity.Transparency.IsByLayer)
             entity.Transparency = state.TransparencyMethod switch
             {
                 "ByAlpha" => new Transparency(state.TransparencyAlpha),

@@ -42,7 +42,8 @@ internal static class RustUiLauncher
             extraArguments: () =>
             {
                 passNotice = NoticePolicy.ShouldPassNotice(_noticeShown);
-                return passNotice ? " " + NoticePolicy.Argument : string.Empty;
+                return Session.WindowArguments(IpcBridgeServer.PipeName, PluginConfig.TestSettings)
+                    + (passNotice ? " " + NoticePolicy.Argument : string.Empty);
             },
             onLaunched: () =>
             {

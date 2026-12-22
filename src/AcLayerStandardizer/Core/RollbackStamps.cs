@@ -37,14 +37,16 @@ internal static class RollbackStamps
         record.Data = new ResultBuffer(
             new TypedValue(text, stamp.DrawingKey),
             new TypedValue(text, stamp.ApplyId),
-            new TypedValue(text, stamp.Path));
+            new TypedValue(text, stamp.PathHash));
     }
 
     internal static void Remove(Database db, Transaction tr)
     {
         var dictionary = (DBDictionary)tr.GetObject(db.NamedObjectsDictionaryId, OpenMode.ForWrite);
         if (!dictionary.Contains(Entry)) return;
-        tr.GetObject(dictionary.GetAt(Entry), OpenMode.ForWrite).Erase();
+        // Out of the dictionary first: erasing can take the entry with it.
+        var id = dictionary.GetAt(Entry);
         dictionary.Remove(Entry);
+        tr.GetObject(id, OpenMode.ForWrite).Erase();
     }
 }

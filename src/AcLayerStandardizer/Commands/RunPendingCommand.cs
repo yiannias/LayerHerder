@@ -16,9 +16,10 @@ public static class RunPendingCommand
     // Call in AutoCAD's command context. The queued command runs after the caller returns.
     internal static void Queue(Document document, Action run)
     {
-        if (Convert.ToInt32(Application.GetSystemVariable("CMDACTIVE")) != 0)
-            throw new InvalidOperationException(
-                "AutoCAD is busy with a command. Finish or cancel it and try again. No changes were made.");
+        if (AcLayerStandardizer.Core.CommandState.BusyReason(
+                Convert.ToString(Application.GetSystemVariable("CMDNAMES")),
+                Convert.ToInt32(Application.GetSystemVariable("CMDACTIVE"))) is { } busy)
+            throw new InvalidOperationException(busy);
         _pending = run;
         document.SendStringToExecute($"ACLAYERSTD.{Name} ", true, false, false);
     }

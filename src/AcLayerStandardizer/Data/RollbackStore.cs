@@ -6,7 +6,7 @@ namespace AcLayerStandardizer.Data;
 /// What a drawing carries about its last Apply. It is stored inside the drawing, so it
 /// follows Save As, copy, and move, and is undone by AutoCAD's undo along with the Apply.
 /// </summary>
-public sealed record RollbackStamp(string DrawingKey, string ApplyId, string Path)
+public sealed record RollbackStamp(string DrawingKey, string ApplyId, string PathHash)
 {
     /// <summary>
     /// The stamp for a new Apply. A drawing keeps its key, and so its one file, until it
@@ -15,10 +15,11 @@ public sealed record RollbackStamp(string DrawingKey, string ApplyId, string Pat
     /// </summary>
     public static RollbackStamp Next(RollbackStamp? previous, string path)
     {
-        var key = previous is not null && string.Equals(previous.Path, path, StringComparison.OrdinalIgnoreCase)
+        var hash = Core.PathHash.Of(path);
+        var key = previous is not null && previous.PathHash == hash
             ? previous.DrawingKey
             : Guid.NewGuid().ToString("N");
-        return new RollbackStamp(key, Guid.NewGuid().ToString("N"), path);
+        return new RollbackStamp(key, Guid.NewGuid().ToString("N"), hash);
     }
 }
 

@@ -19,6 +19,9 @@ public sealed class CommandJob<T>(Func<T> work)
         catch (Exception ex) { _result.TrySetException(ex); }
     }
 
+    /// <summary>Stops a job that has not started from ever running.</summary>
+    public void Withdraw() => Interlocked.CompareExchange(ref _state, Withdrawn, Waiting);
+
     public async Task<T> ResultAsync(TimeSpan startTimeout)
     {
         var finished = await Task.WhenAny(_result.Task, Task.Delay(startTimeout)).ConfigureAwait(false);

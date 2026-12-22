@@ -380,6 +380,7 @@ impl eframe::App for LayerStandardizerApp {
                     remembered,
                     warning,
                     kept_layers,
+                    refused,
                 }) => {
                     self.apply_pending = false;
                     let reason = self.apply_for_close.take();
@@ -420,9 +421,15 @@ impl eframe::App for LayerStandardizerApp {
                         let memory_failed = !data::close_after_apply(&outcome);
                         self.status_message = data::applied_status_message(count, outcome);
                         // Either one must be read before the window goes away.
-                        let kept = data::kept_layers_message(&kept_layers);
-                        let must_read = memory_failed || kept.is_some();
-                        if let Some(note) = kept {
+                        let notes: Vec<String> = [
+                            data::kept_layers_message(&kept_layers),
+                            data::refused_message(refused),
+                        ]
+                        .into_iter()
+                        .flatten()
+                        .collect();
+                        let must_read = memory_failed || !notes.is_empty();
+                        for note in notes {
                             self.status_message = format!("{} {note}", self.status_message);
                         }
                         if !close_after {
@@ -1571,6 +1578,13 @@ fn app_icon() -> egui::IconData {
 
 fn main() -> eframe::Result<()> {
     let args = acad_bridge::parse_launch_args(std::env::args().skip(1));
+    let flags = || args.flags.iter().map(String::as_str);
+    acad_layer_ipc::set_pipe_name(acad_layer_ipc::pipe_name_from(flags()));
+    if let Some(folder) = data::settings_override(flags()) {
+        // A test copy: every settings path is built from these two. No threads yet.
+        std::env::set_var("APPDATA", folder);
+        std::env::set_var("LOCALAPPDATA", folder);
+    }
     let owner_hwnd = args.owner_hwnd;
     let first_run_notice = args.has_flag("--first-run-notice");
 

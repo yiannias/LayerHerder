@@ -71,6 +71,19 @@ pub fn applied_status_message(count: usize, memory: MemoryOutcome) -> String {
     }
 }
 
+/// What to tell the user about objects an Apply could not change, if any.
+pub fn refused_message(refused: usize) -> Option<String> {
+    (refused > 0).then(|| format!("{refused} object(s) refused the change and were left as they were."))
+}
+
+/// The folder a test copy keeps its settings in, from the `--settings=` argument.
+pub fn settings_override<'a>(arguments: impl IntoIterator<Item = &'a str>) -> Option<&'a str> {
+    arguments
+        .into_iter()
+        .find_map(|argument| argument.strip_prefix("--settings="))
+        .filter(|path| !path.is_empty())
+}
+
 /// What to tell the user about layers that were left in the drawing, if any.
 pub fn kept_layers_message(kept: &[String]) -> Option<String> {
     (!kept.is_empty()).then(|| {
@@ -570,6 +583,14 @@ mod tests {
                 .memory_file_path,
             target.to_str().unwrap()
         );
+    }
+
+    #[test]
+    fn refused_objects_are_counted_and_a_test_folder_is_read() {
+        assert_eq!(refused_message(0), None);
+        assert!(refused_message(2).unwrap().starts_with("2 object(s) refused"));
+        assert_eq!(settings_override(["--settings=D:\\a b\\t"]), Some("D:\\a b\\t"));
+        assert_eq!(settings_override(["--owner-hwnd=1"]), None);
     }
 
     #[test]

@@ -16,9 +16,13 @@ public class PluginConfig
     public bool InstallRibbon { get; set; } = true;
     public bool InstallMenu { get; set; } = true;
 
+    // Set only for a test copy, which has a "test-settings" folder beside its DLL.
+    internal static string? TestSettings { get; } =
+        Session.TestSettingsDirectory(Path.GetDirectoryName(typeof(PluginConfig).Assembly.Location));
+
     public static string ConfigDirectory =>
         Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            TestSettings ?? Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "AcLayerStandardizer");
 
     public static string ConfigPath =>

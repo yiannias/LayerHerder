@@ -15,7 +15,9 @@ public static class IpcBridgeServer
 {
     // Layer Herder's pipe name. Tests overwrite it before Start so parallel test
     // processes use private pipes.
-    static IpcBridgeServer() => BridgeServer.PipeName = "acad_layer_standardizer";
+    // One name per AutoCAD process, so a window can never reach another session.
+    static IpcBridgeServer() =>
+        BridgeServer.PipeName = Session.PipeName(System.Diagnostics.Process.GetCurrentProcess().Id);
 
     // The pipe is served by the shared kit's BridgeServer.
     public static string PipeName
@@ -476,7 +478,8 @@ public static class IpcBridgeServer
                     count = applied.Renamed,
                     remembered = false,
                     warning = (string?)null,
-                    kept_layers = applied.KeptLayers
+                    kept_layers = applied.KeptLayers,
+                    refused = applied.Refused
                 }
             });
         }
@@ -497,22 +500,26 @@ public static class IpcBridgeServer
             return work();
         });
 
-        var refused = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        return await CommandDispatch.RunAsync(job, () => QueueAsync(snapshot, job.Run), TimeSpan.FromSeconds(30))
+            .ConfigureAwait(false);
+    }
+
+    private static async Task QueueAsync(DrawingSnapshot snapshot, Action run)
+    {
+        var queued = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         await Application.DocumentManager.ExecuteInCommandContextAsync(_ =>
         {
             try
             {
                 if (!ReferenceEquals(Application.DocumentManager.MdiActiveDocument, snapshot.Document))
                     throw new InvalidOperationException(NoLongerActiveMessage(snapshot.DrawingName));
-                RunPendingCommand.Queue(snapshot.Document, job.Run);
-                refused.TrySetResult(false);
+                RunPendingCommand.Queue(snapshot.Document, run);
+                queued.TrySetResult(true);
             }
-            catch (Exception ex) { refused.TrySetException(ex); }
+            catch (Exception ex) { queued.TrySetException(ex); }
             return Task.CompletedTask;
         }, null);
-        await refused.Task.ConfigureAwait(false);
-
-        return await job.ResultAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false);
+        await queued.Task.ConfigureAwait(false);
     }
 
     // Also used by ActiveDrawingTracker, so close-guard failures land in the same log.
@@ -583,7 +590,7 @@ public static class IpcBridgeServer
             database.LayerTableId, Autodesk.AutoCAD.DatabaseServices.OpenMode.ForRead);
         foreach (var name in requestedNames)
         {
-            if (!table.Has(name)) continue;
+            if (!LayerTables.TryFind(table, transaction, name, out var id)) continue;
             if (!stillEmpty.Contains(name))
             {
                 kept.Add(name);
@@ -592,7 +599,7 @@ public static class IpcBridgeServer
             try
             {
                 var layer = (Autodesk.AutoCAD.DatabaseServices.LayerTableRecord)transaction.GetObject(
-                    table[name], Autodesk.AutoCAD.DatabaseServices.OpenMode.ForWrite);
+                    id, Autodesk.AutoCAD.DatabaseServices.OpenMode.ForWrite);
                 layer.Erase(true);
                 purged.Add(name);
             }

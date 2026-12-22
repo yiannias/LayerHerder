@@ -8,7 +8,7 @@ namespace AcLayerStandardizer.Core;
 
 public static class LayerApplier
 {
-    public sealed record ApplyMappingsResult(int Renamed, int Synced, IReadOnlyList<string> KeptLayers);
+    public sealed record ApplyMappingsResult(int Renamed, int Synced, IReadOnlyList<string> KeptLayers, int Refused);
 
     /// <summary>
     /// Runs inside one AutoCAD command (one undo step). Objects are moved and committed
@@ -29,12 +29,14 @@ public static class LayerApplier
         var merged = new List<(ObjectId Id, string Name)>();
         var renamed = 0;
         var synced = 0;
+        var refusedCount = 0;
 
         using (var tr = db.TransactionManager.StartTransaction())
         {
             var lt = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
             var objects = ObjectsByLayer(db, tr);
             ThrowIfLocked(tr, lt, objects, mappings, settings.MakeByLayer);
+            ConfirmVisibility(db, tr, lt, objects, mappings);
 
             var stamp = RollbackStamp.Next(RollbackStamps.Read(db, tr), document.Name);
             snapshot.DrawingKey = stamp.DrawingKey;
@@ -55,11 +57,36 @@ public static class LayerApplier
             {
                 if (!entities.TryGetValue(entity.ObjectId, out var state))
                 {
-                    state = new EntityState { Handle = entity.Handle.Value, Layer = layerName };
+                    state = new EntityState
+                    {
+                        Handle = entity.Handle.Value, Layer = layerName, IsVertex = entity is Vertex,
+                    };
                     entities[entity.ObjectId] = state;
                     snapshot.Entities.Add(state);
                 }
                 return state;
+            }
+
+            // Everything that will be edited is recorded before anything changes, with the
+            // vertices of old-style polylines and meshes, which can change with their owner.
+            var existing = lt.Cast<ObjectId>()
+                .Select(id => ((LayerTableRecord)tr.GetObject(id, OpenMode.ForRead)).Name)
+                .ToList();
+            foreach (var source in LayerSafety.LayersWhoseObjectsChange(
+                         mappings.Select(m => (m.Key, m.Value)), existing, settings.MakeByLayer))
+            {
+                if (!LayerTables.TryFind(lt, tr, source, out var layerId) || !objects.TryGetValue(layerId, out var ids))
+                    continue;
+                var layerName = Record(layerId);
+                foreach (var id in ids)
+                {
+                    var entity = (Entity)tr.GetObject(id, OpenMode.ForRead);
+                    RecordEntity(entity, layerName);
+                    if (entity is not (Polyline2d or Polyline3d or PolyFaceMesh or PolygonMesh)) continue;
+                    foreach (var item in (System.Collections.IEnumerable)entity)
+                        if (item is ObjectId vertexId && tr.GetObject(vertexId, OpenMode.ForRead) is Entity vertex)
+                            RecordEntity(vertex, ((LayerTableRecord)tr.GetObject(vertex.LayerId, OpenMode.ForRead)).Name);
+                }
             }
 
             // Moves (and, if asked, resets to ByLayer) everything on one layer.
@@ -67,46 +94,38 @@ public static class LayerApplier
             {
                 if (!objects.TryGetValue(from, out var ids)) return;
                 var fromName = Record(from);
-                foreach (var id in ids)
+                // An object that refuses is left as it was, and keeps its layer in use.
+                var refused = Changes.TryEach(ids, id =>
                 {
                     var entity = (Entity)tr.GetObject(id, OpenMode.ForRead);
                     var state = RecordEntity(entity, fromName);
-                    var vertex = entity is Vertex;
-                    try
+                    entity.UpgradeOpen();
+                    if (from != to) entity.LayerId = to;
+                    if (settings.MakeByLayer && entity is not Vertex)
                     {
-                        entity.UpgradeOpen();
-                        if (from != to) entity.LayerId = to;
-                        if (settings.MakeByLayer && !vertex)
-                        {
-                            if (state.Color is null) LayerStates.CaptureOverrides(entity, state);
-                            SetEntityByLayer(entity);
-                        }
+                        if (state.Color is null) LayerStates.CaptureOverrides(entity, state);
+                        SetEntityByLayer(entity);
                     }
-                    catch (System.Exception) when (vertex)
-                    {
-                        // A vertex that cannot move keeps its layer in use, so it is not erased.
-                    }
-                }
+                });
+                refusedCount += refused.Count;
                 if (from != to)
                 {
                     if (!objects.TryGetValue(to, out var moved)) objects[to] = moved = [];
-                    moved.AddRange(ids);
-                    objects.Remove(from);
+                    moved.AddRange(ids.Except(refused));
+                    objects[from] = refused;
                 }
             }
 
             foreach (var (source, target) in mappings)
             {
                 if (string.Equals(source, target, StringComparison.OrdinalIgnoreCase)) continue;
-                if (GetLayerId(lt, tr, source) is not { } sourceId) continue;
+                if (!LayerTables.TryFind(lt, tr, source, out var sourceId)) continue;
 
                 EnsureNotCurrentLayer(db, tr, source);
                 var sourceName = Record(sourceId);
-                ObjectId targetId;
 
-                if (lt.Has(target))
+                if (LayerTables.TryFind(lt, tr, target, out var targetId))
                 {
-                    targetId = lt[target];
                     Record(targetId);
                     Edit(sourceId, targetId);
                     merged.Add((sourceId, source));
@@ -144,13 +163,17 @@ public static class LayerApplier
                 renamed++;
             }
 
+            foreach (var (id, state) in entities.Select(pair => (pair.Key, pair.Value)))
+                state.NewLayer = ((LayerTableRecord)tr.GetObject(
+                    ((Entity)tr.GetObject(id, OpenMode.ForRead)).LayerId, OpenMode.ForRead)).Name;
+
             RollbackStamps.Write(db, tr, stamp);
             // Saved before the commit: if it cannot be written, nothing changes.
             new RollbackStore(RollbackDirectory).Save(snapshot);
             tr.Commit();
         }
 
-        return new ApplyMappingsResult(renamed, synced, EraseMerged(db, merged));
+        return new ApplyMappingsResult(renamed, synced, EraseMerged(db, merged), refusedCount);
     }
 
     internal static string RollbackDirectory =>
@@ -166,6 +189,45 @@ public static class LayerApplier
             ids.Add(id);
         }
         return byLayer;
+    }
+
+    // A merge gives objects the target's visibility. Asked before anything changes.
+    private static void ConfirmVisibility(
+        Database db,
+        Transaction tr,
+        LayerTable lt,
+        Dictionary<ObjectId, List<ObjectId>> objects,
+        IReadOnlyDictionary<string, string> mappings)
+    {
+        var frozenInViewports = new HashSet<ObjectId>();
+        foreach (var ids in objects.Values)
+            foreach (var id in ids)
+                if (tr.GetObject(id, OpenMode.ForRead) is Viewport viewport)
+                    foreach (ObjectId layer in viewport.GetFrozenLayers())
+                        frozenInViewports.Add(layer);
+
+        bool Hidden(ObjectId id)
+        {
+            var layer = (LayerTableRecord)tr.GetObject(id, OpenMode.ForRead);
+            return layer.IsOff || layer.IsFrozen || frozenInViewports.Contains(id);
+        }
+
+        var merges = new List<(string, bool, string, bool)>();
+        foreach (var (source, target) in mappings)
+        {
+            if (string.Equals(source, target, StringComparison.OrdinalIgnoreCase)) continue;
+            if (LayerTables.TryFind(lt, tr, source, out var from) && LayerTables.TryFind(lt, tr, target, out var to)
+                && objects.TryGetValue(from, out var moving) && moving.Count > 0)
+                merges.Add((source, Hidden(from), target, Hidden(to)));
+        }
+
+        if (Visibility.MergeWarning(merges) is not { } warning) return;
+        var answer = System.Windows.MessageBox.Show(
+            warning + "\n\nApply anyway?", "Layer Herder",
+            System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning,
+            System.Windows.MessageBoxResult.No);
+        if (answer != System.Windows.MessageBoxResult.Yes)
+            throw new InvalidOperationException("Apply cancelled. No changes were made.");
     }
 
     // Checked before anything changes. Nothing is ever unlocked for the user.
@@ -236,13 +298,6 @@ public static class LayerApplier
 
         var ed = doc.Editor;
         ed.WriteMessage($"\n  Switched current layer from '{layerName}' to '0'.");
-    }
-
-    internal static ObjectId? GetLayerId(LayerTable lt, Transaction tr, string name)
-    {
-        if (lt.Has(name))
-            return lt[name];
-        return null;
     }
 
     internal static ObjectId GetLinetypeId(Database db, Transaction tr, string name)

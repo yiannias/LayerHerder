@@ -161,6 +161,9 @@ pub enum IpcResponse {
         /// Merged layers left in the drawing because AutoCAD says they are still used.
         #[serde(default)]
         kept_layers: Vec<String>,
+        /// Objects that refused the change and were left as they were.
+        #[serde(default)]
+        refused: usize,
     },
     Purged {
         protocol_version: u32,
@@ -268,8 +271,26 @@ pub fn replay_close(
 
 /// The kit's pipe client, aimed at this product's pipe and trace file.
 #[cfg(windows)]
+static PIPE_NAME: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+/// Connects to the AutoCAD that started this window. Call before the first request.
+pub fn set_pipe_name(name: String) {
+    let _ = PIPE_NAME.set(name);
+}
+
+/// The value of the plug-in's `--pipe=` argument, or the old fixed name without one.
+pub fn pipe_name_from<'a>(arguments: impl IntoIterator<Item = &'a str>) -> String {
+    arguments
+        .into_iter()
+        .find_map(|argument| argument.strip_prefix("--pipe="))
+        .filter(|name| !name.is_empty())
+        .unwrap_or(DEFAULT_PIPE_NAME)
+        .to_string()
+}
+
 fn client() -> PipeClient {
-    PipeClient::new(DEFAULT_PIPE_NAME, "AcLayerStandardizer-rust-ipc.log")
+    let name = PIPE_NAME.get().map_or(DEFAULT_PIPE_NAME, String::as_str);
+    PipeClient::new(name, "AcLayerStandardizer-rust-ipc.log")
 }
 
 #[cfg(windows)]
@@ -558,6 +579,16 @@ mod tests {
         };
         assert!(kept(old).is_empty());
         assert_eq!(kept(new), vec!["B".to_string()]);
+    }
+
+    #[test]
+    fn each_autocad_gives_its_window_its_own_pipe() {
+        assert_eq!(
+            pipe_name_from(["--owner-hwnd=1", "--pipe=acad_layer_standardizer_42"]),
+            "acad_layer_standardizer_42"
+        );
+        assert_eq!(pipe_name_from(["--pipe="]), DEFAULT_PIPE_NAME);
+        assert_eq!(pipe_name_from([]), DEFAULT_PIPE_NAME);
     }
 
     #[test]
