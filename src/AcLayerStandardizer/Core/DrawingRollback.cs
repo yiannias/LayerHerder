@@ -32,10 +32,13 @@ internal sealed class DrawingRollback(Database db, Transaction tr) : IRollbackDr
 
     public void RenameLayer(string from, string to) => Layer(Id(from), OpenMode.ForWrite).Name = to;
 
+    public bool LayerTableIsWritable => Table.IsWriteEnabled;
+
+    public void OpenLayerTableForWrite() => Table.UpgradeOpen();
+
     public void CreateLayer(string name)
     {
         var table = Table;
-        table.UpgradeOpen();
         var layer = new LayerTableRecord { Name = name };
         table.Add(layer);
         tr.AddNewlyCreatedDBObject(layer, true);
@@ -44,7 +47,7 @@ internal sealed class DrawingRollback(Database db, Transaction tr) : IRollbackDr
     public void RestoreObject(EntityState state)
     {
         var entity = Find(state.Handle)!;
-        entity.UpgradeOpen();
+        Writable.Ensure(entity.IsWriteEnabled, entity.UpgradeOpen);
         entity.LayerId = Id(state.Layer);
         LayerStates.RestoreOverrides(entity, state);
     }

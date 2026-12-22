@@ -24,8 +24,18 @@ public class RollbackStepsTests
             Layers.Add(to);
         }
 
+        public bool LayerTableIsWritable { get; private set; }
+
+        // As AutoCAD: upgrading a table that is already open for writing is an error.
+        public void OpenLayerTableForWrite()
+        {
+            if (LayerTableIsWritable) throw new InvalidOperationException("eWasOpenForWrite");
+            LayerTableIsWritable = true;
+        }
+
         public void CreateLayer(string name)
         {
+            if (!LayerTableIsWritable) throw new InvalidOperationException("eNotOpenForWrite");
             Calls.Add($"create {name}");
             Layers.Add(name);
         }
@@ -73,6 +83,21 @@ public class RollbackStepsTests
         Assert.Equal(
             new[] { "rename X A", "create B", "object 2", "object 1", "layer A", "layer B", "stamp" },
             drawing.Calls);
+    }
+
+    [Fact]
+    public void Two_merged_layers_are_both_recreated()
+    {
+        var drawing = new FakeDrawing { Layers = { "STD" } };
+        var record = new RollbackSnapshot
+        {
+            Layers = { new LayerState { Name = "OLD-A" }, new LayerState { Name = "OLD-B" } },
+        };
+
+        RollbackSteps.Run(drawing, record);
+
+        Assert.Contains("create OLD-A", drawing.Calls);
+        Assert.Contains("create OLD-B", drawing.Calls);
     }
 
     [Fact]

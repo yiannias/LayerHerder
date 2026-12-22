@@ -10,6 +10,9 @@ public interface IRollbackDrawing
     bool IsLocked(string layer);
     bool LayerExists(string name);
     void RenameLayer(string from, string to);
+    bool LayerTableIsWritable { get; }
+    /// <summary>Fails, as AutoCAD does, when the table is already open for writing.</summary>
+    void OpenLayerTableForWrite();
     void CreateLayer(string name);
     void RestoreObject(EntityState state);
     IEnumerable<string> RestoreLayer(LayerState state);
@@ -55,7 +58,11 @@ public static class RollbackSteps
         }
 
         foreach (var state in snapshot.Layers)
-            if (!drawing.LayerExists(state.Name)) drawing.CreateLayer(state.Name);
+        {
+            if (drawing.LayerExists(state.Name)) continue;
+            Writable.Ensure(drawing.LayerTableIsWritable, drawing.OpenLayerTableForWrite);
+            drawing.CreateLayer(state.Name);
+        }
 
         // Vertices last: moving a polyline can carry its vertices with it.
         var refused = Changes.TryEach(restore.OrderBy(state => state.IsVertex), drawing.RestoreObject).Count;

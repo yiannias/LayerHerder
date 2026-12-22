@@ -73,7 +73,8 @@ pub fn applied_status_message(count: usize, memory: MemoryOutcome) -> String {
 
 /// What to tell the user about objects an Apply could not change, if any.
 pub fn refused_message(refused: usize) -> Option<String> {
-    (refused > 0).then(|| format!("{refused} object(s) refused the change and were left as they were."))
+    (refused > 0)
+        .then(|| format!("{refused} object(s) refused the change and were left as they were."))
 }
 
 /// The folder a test copy keeps its settings in, from the `--settings=` argument.

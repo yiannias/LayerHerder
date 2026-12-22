@@ -7,6 +7,9 @@ use spatial_ui_kit::{choice_toggle::choice_toggle, slider::round_slider};
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
+/// Set when a test copy is using its own settings folder; the footer says so.
+pub static TEST_SETTINGS: std::sync::OnceLock<()> = std::sync::OnceLock::new();
+
 const CANVAS: Color32 = Color32::from_rgb(14, 14, 14);
 const NODE: Color32 = Color32::from_rgb(38, 40, 44);
 const BLUE: Color32 = Color32::from_rgb(70, 130, 180);
@@ -233,6 +236,9 @@ impl MappingEditor {
                                     .size(10.0)
                                     .color(Color32::from_rgb(135, 135, 135)),
                                 );
+                                if TEST_SETTINGS.get().is_some() {
+                                    ui.label(RichText::new("TEST SETTINGS").strong().color(YELLOW));
+                                }
                                 });
                             });
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

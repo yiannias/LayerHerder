@@ -99,7 +99,8 @@ public static class LayerApplier
                 {
                     var entity = (Entity)tr.GetObject(id, OpenMode.ForRead);
                     var state = RecordEntity(entity, fromName);
-                    entity.UpgradeOpen();
+                    // One Apply can move an object twice.
+                    Writable.Ensure(entity.IsWriteEnabled, entity.UpgradeOpen);
                     if (from != to) entity.LayerId = to;
                     if (settings.MakeByLayer && entity is not Vertex)
                     {
@@ -199,36 +200,41 @@ public static class LayerApplier
         Dictionary<ObjectId, List<ObjectId>> objects,
         IReadOnlyDictionary<string, string> mappings)
     {
-        var frozenInViewports = new HashSet<ObjectId>();
+        // For each layer, the viewports that freeze it.
+        var frozenIn = new Dictionary<ObjectId, List<string>>();
         foreach (var ids in objects.Values)
             foreach (var id in ids)
                 if (tr.GetObject(id, OpenMode.ForRead) is Viewport viewport)
-                    foreach (ObjectId layer in viewport.GetFrozenLayers())
-                        frozenInViewports.Add(layer);
+                    foreach (ObjectId layerId in viewport.GetFrozenLayers())
+                    {
+                        if (!frozenIn.TryGetValue(layerId, out var viewports)) frozenIn[layerId] = viewports = [];
+                        viewports.Add(viewport.Handle.ToString());
+                    }
 
-        bool Hidden(ObjectId id)
+        var layers = new Dictionary<string, LayerVisibility>(StringComparer.OrdinalIgnoreCase);
+        foreach (ObjectId id in lt)
         {
             var layer = (LayerTableRecord)tr.GetObject(id, OpenMode.ForRead);
-            return layer.IsOff || layer.IsFrozen || frozenInViewports.Contains(id);
+            var hidden = frozenIn.TryGetValue(id, out var viewports) ? viewports : [];
+            if (layer.IsOff || layer.IsFrozen) hidden = [LayerVisibility.Everywhere];
+            layers[layer.Name] = new LayerVisibility(hidden, objects.TryGetValue(id, out var on) && on.Count > 0);
         }
 
-        var merges = new List<(string, bool, string, bool)>();
-        foreach (var (source, target) in mappings)
-        {
-            if (string.Equals(source, target, StringComparison.OrdinalIgnoreCase)) continue;
-            if (LayerTables.TryFind(lt, tr, source, out var from) && LayerTables.TryFind(lt, tr, target, out var to)
-                && objects.TryGetValue(from, out var moving) && moving.Count > 0)
-                merges.Add((source, Hidden(from), target, Hidden(to)));
-        }
+        var warning = Visibility.MergeWarning(mappings.Select(m => (m.Key, m.Value)), layers);
+        if (warning is null) return;
 
-        if (Visibility.MergeWarning(merges) is not { } warning) return;
-        var answer = System.Windows.MessageBox.Show(
-            warning + "\n\nApply anyway?", "Layer Herder",
-            System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning,
-            System.Windows.MessageBoxResult.No);
-        if (answer != System.Windows.MessageBoxResult.Yes)
+        // Owned by AutoCAD's window, so that the question cannot open behind it.
+        const uint yesNo = 0x4, warningIcon = 0x30, noIsDefault = 0x100, toFront = 0x10000;
+        const int yes = 6;
+        var answer = MessageBox(
+            Application.MainWindow.Handle, warning + "\n\nApply anyway?", "Layer Herder",
+            yesNo | warningIcon | noIsDefault | toFront);
+        if (answer != yes)
             throw new InvalidOperationException("Apply cancelled. No changes were made.");
     }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int MessageBox(IntPtr owner, string text, string caption, uint type);
 
     // Checked before anything changes. Nothing is ever unlocked for the user.
     private static void ThrowIfLocked(
@@ -291,7 +297,7 @@ public static class LayerApplier
         var curLtr = (LayerTableRecord)tr.GetObject(doc.Database.Clayer, OpenMode.ForRead);
         if (!string.Equals(curLtr.Name, layerName, StringComparison.OrdinalIgnoreCase)) return;
 
-        curLtr.UpgradeOpen();
+        Writable.Ensure(curLtr.IsWriteEnabled, curLtr.UpgradeOpen);
         var lt = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
         if (lt.Has("0"))
             doc.Database.Clayer = lt["0"];

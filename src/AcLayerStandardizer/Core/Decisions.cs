@@ -42,6 +42,15 @@ public static class LiveLookup
     }
 }
 
+public static class Writable
+{
+    /// <summary>AutoCAD refuses to upgrade an object that is already open for writing.</summary>
+    public static void Ensure(bool isWriteEnabled, Action upgrade)
+    {
+        if (!isWriteEnabled) upgrade();
+    }
+}
+
 public static class Changes
 {
     /// <summary>Applies a change to each item and returns the ones that refused it.</summary>
@@ -57,20 +66,49 @@ public static class Changes
     }
 }
 
+/// <summary>Where one layer is hidden, and whether anything is on it.</summary>
+public sealed record LayerVisibility(IReadOnlyCollection<string> HiddenIn, bool HasObjects)
+{
+    /// <summary>The entry for a layer that is off or frozen, so hidden everywhere.</summary>
+    public const string Everywhere = "*";
+}
+
 /// <summary>A merge takes objects to the target's visibility; say so when that differs.</summary>
 public static class Visibility
 {
+    /// <summary>
+    /// Walks the mappings in the order an Apply does, so that a layer merged into a name
+    /// the same Apply creates is compared with what that name will then be.
+    /// </summary>
     public static string? MergeWarning(
-        IEnumerable<(string Source, bool SourceHidden, string Target, bool TargetHidden)> merges)
+        IEnumerable<(string Source, string Target)> mappings,
+        IReadOnlyDictionary<string, LayerVisibility> layers)
     {
-        var lines = merges
-            .Where(merge => merge.SourceHidden != merge.TargetHidden)
-            .Select(merge => merge.SourceHidden
-                ? $"Hidden objects on {merge.Source} will show (merged into {merge.Target})."
-                : $"Objects on {merge.Source} will be hidden (merged into {merge.Target}).")
-            .ToList();
+        var now = layers.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase);
+        var lines = new List<string>();
+        foreach (var (source, target) in mappings)
+        {
+            if (string.Equals(source, target, StringComparison.OrdinalIgnoreCase)) continue;
+            if (!now.TryGetValue(source, out var from)) continue;
+            now.Remove(source);
+            if (!now.TryGetValue(target, out var to))
+            {
+                now[target] = from; // a rename
+                continue;
+            }
+            if (!from.HasObjects) continue;
+            if (HidesMore(from, to))
+                lines.Add($"Hidden objects on {source} may show (merged into {target}).");
+            if (HidesMore(to, from))
+                lines.Add($"Objects on {source} may be hidden (merged into {target}).");
+            now[target] = to with { HasObjects = true };
+        }
         return lines.Count == 0 ? null : string.Join("\n", lines);
     }
+
+    // Whether "a" hides objects somewhere that "b" shows them.
+    private static bool HidesMore(LayerVisibility a, LayerVisibility b) =>
+        !b.HiddenIn.Contains(LayerVisibility.Everywhere) && a.HiddenIn.Except(b.HiddenIn).Any();
 }
 
 public static class PathHash

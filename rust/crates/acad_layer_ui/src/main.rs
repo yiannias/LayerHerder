@@ -1579,8 +1579,13 @@ fn app_icon() -> egui::IconData {
 fn main() -> eframe::Result<()> {
     let args = acad_bridge::parse_launch_args(std::env::args().skip(1));
     let flags = || args.flags.iter().map(String::as_str);
-    acad_layer_ipc::set_pipe_name(acad_layer_ipc::pipe_name_from(flags()));
-    if let Some(folder) = data::settings_override(flags()) {
+    if let Some(name) = acad_layer_ipc::pipe_name_from(flags()) {
+        acad_layer_ipc::set_pipe_name(name);
+    }
+    // Only a test build has the switch at all.
+    let test_folder = data::settings_override(flags()).filter(|_| cfg!(feature = "test-settings"));
+    if let Some(folder) = test_folder {
+        let _ = mapping_editor::TEST_SETTINGS.set(());
         // A test copy: every settings path is built from these two. No threads yet.
         std::env::set_var("APPDATA", folder);
         std::env::set_var("LOCALAPPDATA", folder);

@@ -60,15 +60,54 @@ public class DecisionTests
         Assert.Equal(new[] { 1, 3 }, changed);
     }
 
+    private static LayerVisibility Layer(bool hasObjects, params string[] hiddenIn) => new(hiddenIn, hasObjects);
+
+    private static string? Warning(
+        (string, string)[] mappings, params (string Name, LayerVisibility State)[] layers) =>
+        Visibility.MergeWarning(mappings, layers.ToDictionary(l => l.Name, l => l.State));
+
     [Fact]
     public void A_merge_that_changes_what_is_visible_is_warned_about()
     {
-        Assert.Null(Visibility.MergeWarning(new[] { ("A", true, "B", true), ("C", false, "D", false) }));
+        var off = LayerVisibility.Everywhere;
+        Assert.Null(Warning(new[] { ("A", "B") }, ("A", Layer(true, off)), ("B", Layer(false, off))));
+        Assert.Null(Warning(new[] { ("A", "B") }, ("A", Layer(false, off)), ("B", Layer(true))));
 
-        var warning = Visibility.MergeWarning(new[] { ("OFF", true, "B", false), ("C", false, "D", true) });
+        Assert.Contains("Hidden objects on A may show",
+            Warning(new[] { ("A", "B") }, ("A", Layer(true, off)), ("B", Layer(true))));
+        Assert.Contains("Objects on A may be hidden",
+            Warning(new[] { ("A", "B") }, ("A", Layer(true)), ("B", Layer(true, off))));
+    }
 
-        Assert.Contains("Hidden objects on OFF will show", warning);
-        Assert.Contains("Objects on C will be hidden", warning);
+    [Fact]
+    public void Layers_frozen_in_different_viewports_are_warned_about()
+    {
+        var warning = Warning(new[] { ("A", "B") }, ("A", Layer(true, "V1")), ("B", Layer(true, "V2")));
+
+        Assert.Contains("may show", warning);
+        Assert.Contains("may be hidden", warning);
+    }
+
+    [Fact]
+    public void A_merge_into_a_name_the_same_apply_creates_is_warned_about()
+    {
+        var warning = Warning(
+            new[] { ("A", "NEW"), ("B", "NEW") },
+            ("A", Layer(true)), ("B", Layer(true, LayerVisibility.Everywhere)));
+
+        Assert.Contains("Hidden objects on B may show (merged into NEW)", warning);
+    }
+
+    [Fact]
+    public void An_object_already_open_for_writing_is_not_opened_again()
+    {
+        var opened = false;
+        void Upgrade() => opened = opened ? throw new InvalidOperationException("eWasOpenForWrite") : true;
+
+        Writable.Ensure(opened, Upgrade);
+        Writable.Ensure(opened, Upgrade);
+
+        Assert.True(opened);
     }
 
     [Fact]

@@ -16,9 +16,14 @@ public class PluginConfig
     public bool InstallRibbon { get; set; } = true;
     public bool InstallMenu { get; set; } = true;
 
-    // Set only for a test copy, which has a "test-settings" folder beside its DLL.
+    // Only a test build (-p:TestSettingsBuild=true) has this switch, and then only with a
+    // "test-settings" folder beside its DLL.
+#if TEST_SETTINGS
     internal static string? TestSettings { get; } =
         Session.TestSettingsDirectory(Path.GetDirectoryName(typeof(PluginConfig).Assembly.Location));
+#else
+    internal static string? TestSettings => null;
+#endif
 
     public static string ConfigDirectory =>
         Path.Combine(

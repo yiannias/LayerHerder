@@ -5,7 +5,6 @@ use std::sync::{Arc, Mutex};
 
 pub use acad_bridge::FeedHandle;
 
-pub const DEFAULT_PIPE_NAME: &str = "acad_layer_standardizer";
 pub const IPC_PROTOCOL_VERSION: u32 = 4;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -278,19 +277,22 @@ pub fn set_pipe_name(name: String) {
     let _ = PIPE_NAME.set(name);
 }
 
-/// The value of the plug-in's `--pipe=` argument, or the old fixed name without one.
-pub fn pipe_name_from<'a>(arguments: impl IntoIterator<Item = &'a str>) -> String {
+/// The value of the plug-in's `--pipe=` argument. There is no fallback: a fixed name
+/// could reach a different AutoCAD.
+pub fn pipe_name_from<'a>(arguments: impl IntoIterator<Item = &'a str>) -> Option<String> {
     arguments
         .into_iter()
         .find_map(|argument| argument.strip_prefix("--pipe="))
         .filter(|name| !name.is_empty())
-        .unwrap_or(DEFAULT_PIPE_NAME)
-        .to_string()
+        .map(str::to_string)
 }
 
-fn client() -> PipeClient {
-    let name = PIPE_NAME.get().map_or(DEFAULT_PIPE_NAME, String::as_str);
-    PipeClient::new(name, "AcLayerStandardizer-rust-ipc.log")
+const NOT_STARTED_BY_AUTOCAD: &str =
+    "This window was not started by AutoCAD. Close it and type HERD in AutoCAD.";
+
+fn client() -> Result<PipeClient, String> {
+    let name = PIPE_NAME.get().ok_or(NOT_STARTED_BY_AUTOCAD)?;
+    Ok(PipeClient::new(name, "AcLayerStandardizer-rust-ipc.log"))
 }
 
 #[cfg(windows)]
@@ -301,7 +303,7 @@ fn request(request: IpcRequest) -> Result<IpcResponse, String> {
 #[cfg(windows)]
 fn send(request: IpcRequest, attempts: u32) -> Result<IpcResponse, String> {
     let trace = should_trace(&request);
-    client().send(&request, attempts, trace)
+    client()?.send(&request, attempts, trace)
 }
 
 /// Polls fire about once a second; tracing them would grow the log without bound.
@@ -585,10 +587,10 @@ mod tests {
     fn each_autocad_gives_its_window_its_own_pipe() {
         assert_eq!(
             pipe_name_from(["--owner-hwnd=1", "--pipe=acad_layer_standardizer_42"]),
-            "acad_layer_standardizer_42"
+            Some("acad_layer_standardizer_42".to_string())
         );
-        assert_eq!(pipe_name_from(["--pipe="]), DEFAULT_PIPE_NAME);
-        assert_eq!(pipe_name_from([]), DEFAULT_PIPE_NAME);
+        assert_eq!(pipe_name_from(["--pipe="]), None);
+        assert_eq!(pipe_name_from([]), None);
     }
 
     #[test]

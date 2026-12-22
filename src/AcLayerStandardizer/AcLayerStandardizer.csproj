@@ -24,6 +24,10 @@
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(TestSettingsBuild)' == 'true'">
+    <DefineConstants>$(DefineConstants);TEST_SETTINGS</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <!-- net48's implicit-usings set includes System.Net.Http, which .NET
          Framework only has via an extra assembly reference we don't need -->
