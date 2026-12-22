@@ -158,10 +158,16 @@ pub enum IpcResponse {
         count: usize,
         remembered: bool,
         warning: Option<String>,
+        /// Merged layers left in the drawing because AutoCAD says they are still used.
+        #[serde(default)]
+        kept_layers: Vec<String>,
     },
     Purged {
         protocol_version: u32,
         layers: Vec<String>,
+        /// Requested layers left in the drawing because something still uses them.
+        #[serde(default)]
+        kept_layers: Vec<String>,
     },
     DrawingLayers(DrawingLayersInfo),
     Events {
@@ -539,6 +545,19 @@ mod tests {
             json,
             r#"{"type":"ReplayClose","payload":{"protocol_version":4,"kind":"drawing","drawing_id":"d1","pending":[{"drawing_id":"d2","count":1}]}}"#
         );
+    }
+
+    #[test]
+    fn kept_layers_are_read_and_default_to_none() {
+        let old = r#"{"type":"Purged","payload":{"protocol_version":4,"layers":["A"]}}"#;
+        let new =
+            r#"{"type":"Purged","payload":{"protocol_version":4,"layers":[],"kept_layers":["B"]}}"#;
+        let kept = |json: &str| match serde_json::from_str::<IpcResponse>(json).unwrap() {
+            IpcResponse::Purged { kept_layers, .. } => kept_layers,
+            other => panic!("unexpected {other:?}"),
+        };
+        assert!(kept(old).is_empty());
+        assert_eq!(kept(new), vec!["B".to_string()]);
     }
 
     #[test]

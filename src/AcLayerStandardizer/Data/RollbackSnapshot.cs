@@ -1,61 +1,61 @@
-using System.Text.Json;
-
 namespace AcLayerStandardizer.Data;
 
+/// <summary>Everything one Apply changed, as it was before. Plain data, no AutoCAD types.</summary>
 public sealed class RollbackSnapshot
 {
-    private static readonly string FilePath = System.IO.Path.Combine(
-        Core.PluginConfig.ConfigDirectory, "rollback_snapshot.json");
-
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-    };
-
+    public string DrawingKey { get; set; } = "";
+    public string ApplyId { get; set; } = "";
     public DateTime Timestamp { get; set; }
-    public List<RenamedLayerBackup> RenamedLayers { get; set; } = [];
-    public List<ErasedLayerBackup> ErasedLayers { get; set; } = [];
 
-    public static RollbackSnapshot? Load()
-    {
-        if (!System.IO.File.Exists(FilePath))
-            return null;
-        var json = System.IO.File.ReadAllText(FilePath);
-        return JsonSerializer.Deserialize<RollbackSnapshot>(json);
-    }
+    /// <summary>Renames in the order they happened.</summary>
+    public List<RenameRecord> Renames { get; set; } = [];
 
-    public void Save()
-    {
-        Timestamp = DateTime.UtcNow;
-        var json = JsonSerializer.Serialize(this, JsonOptions);
-        System.IO.File.WriteAllText(FilePath, json);
-    }
+    /// <summary>Each changed layer as it was before, under its original name.</summary>
+    public List<LayerState> Layers { get; set; } = [];
 
-    public static void Delete()
-    {
-        if (System.IO.File.Exists(FilePath))
-            System.IO.File.Delete(FilePath);
-    }
+    /// <summary>Each changed object as it was before.</summary>
+    public List<EntityState> Entities { get; set; } = [];
 }
 
-public sealed class RenamedLayerBackup
+public sealed record RenameRecord(string From, string To);
+
+public sealed class ColorState
 {
-    public string OriginalName { get; set; } = "";
-    public string NewName { get; set; } = "";
-    public int ColorIndex { get; set; }
+    public string Method { get; set; } = "ByAci";
+    public short Index { get; set; }
+    public byte Red { get; set; }
+    public byte Green { get; set; }
+    public byte Blue { get; set; }
+    public string? BookName { get; set; }
+    public string? ColorName { get; set; }
+}
+
+public sealed class LayerState
+{
+    public string Name { get; set; } = "";
+    public ColorState Color { get; set; } = new();
     public string Linetype { get; set; } = "";
     public string LineWeight { get; set; } = "";
     public bool IsPlottable { get; set; }
-    public string? Description { get; set; }
+    public string Description { get; set; } = "";
+    public byte? TransparencyAlpha { get; set; }
+    public bool IsOff { get; set; }
+    public bool IsFrozen { get; set; }
+    public bool IsLocked { get; set; }
+    public bool IsHidden { get; set; }
+    public bool ViewportVisibilityDefault { get; set; }
+    public string? PlotStyleName { get; set; }
 }
 
-public sealed class ErasedLayerBackup
+public sealed class EntityState
 {
-    public string OriginalName { get; set; } = "";
-    public int ColorIndex { get; set; }
-    public string Linetype { get; set; } = "";
-    public string LineWeight { get; set; } = "";
-    public bool IsPlottable { get; set; }
-    public string? Description { get; set; }
-    public List<long> TransferredEntityHandles { get; set; } = [];
+    public long Handle { get; set; }
+    public string Layer { get; set; } = "";
+
+    /// <summary>Set only when "make ByLayer" changed the object's own properties.</summary>
+    public ColorState? Color { get; set; }
+    public string? Linetype { get; set; }
+    public string? LineWeight { get; set; }
+    public string? TransparencyMethod { get; set; }
+    public byte TransparencyAlpha { get; set; }
 }

@@ -71,6 +71,17 @@ pub fn applied_status_message(count: usize, memory: MemoryOutcome) -> String {
     }
 }
 
+/// What to tell the user about layers that were left in the drawing, if any.
+pub fn kept_layers_message(kept: &[String]) -> Option<String> {
+    (!kept.is_empty()).then(|| {
+        format!(
+            "Kept {} because AutoCAD says the drawing still uses {}.",
+            kept.join(", "),
+            if kept.len() == 1 { "it" } else { "them" }
+        )
+    })
+}
+
 /// Same semantics as the C# `SaveRememberedMappings`: every drawing source layer that
 /// is mapped gets its mapping stored, every one that is not is forgotten, and other
 /// remembered sources are untouched. A corrupt memory file is an error, never
@@ -559,6 +570,18 @@ mod tests {
                 .memory_file_path,
             target.to_str().unwrap()
         );
+    }
+
+    #[test]
+    fn layers_left_in_the_drawing_are_named() {
+        assert_eq!(kept_layers_message(&[]), None);
+        assert_eq!(
+            kept_layers_message(&["A".to_string()]).unwrap(),
+            "Kept A because AutoCAD says the drawing still uses it."
+        );
+        assert!(kept_layers_message(&["A".to_string(), "B".to_string()])
+            .unwrap()
+            .starts_with("Kept A, B "));
     }
 
     #[test]

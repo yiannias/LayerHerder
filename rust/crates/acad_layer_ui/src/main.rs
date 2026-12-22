@@ -379,6 +379,7 @@ impl eframe::App for LayerStandardizerApp {
                     count,
                     remembered,
                     warning,
+                    kept_layers,
                 }) => {
                     self.apply_pending = false;
                     let reason = self.apply_for_close.take();
@@ -418,18 +419,24 @@ impl eframe::App for LayerStandardizerApp {
                         };
                         let memory_failed = !data::close_after_apply(&outcome);
                         self.status_message = data::applied_status_message(count, outcome);
+                        // Either one must be read before the window goes away.
+                        let kept = data::kept_layers_message(&kept_layers);
+                        let must_read = memory_failed || kept.is_some();
+                        if let Some(note) = kept {
+                            self.status_message = format!("{} {note}", self.status_message);
+                        }
                         if !close_after {
                             // The displayed drawing's connections are in the drawing
                             // now, so they no longer count as unapplied; its layers
                             // refresh through the feed.
                             drop(self.mapping_editor.take_edit_state());
                             self.mapping_editor.clear_selection();
-                            if memory_failed {
+                            if must_read {
                                 self.error_message = Some(self.status_message.clone());
                             }
                             self.status_message =
                                 close_dialog::stay_open_status(&self.status_message);
-                        } else if memory_failed {
+                        } else if must_read {
                             keep_open = true;
                             // The Apply itself succeeded, so the window is stale: keep it
                             // up only so the user sees the warning, with Apply and Purge
@@ -462,6 +469,7 @@ impl eframe::App for LayerStandardizerApp {
                 Ok(IpcResponse::Purged {
                     protocol_version,
                     layers,
+                    kept_layers,
                 }) => {
                     self.apply_pending = false;
                     if protocol_version != acad_layer_ipc::IPC_PROTOCOL_VERSION {
@@ -486,6 +494,10 @@ impl eframe::App for LayerStandardizerApp {
                         });
                         self.recalculate();
                         self.status_message = format!("Purged {} empty layer(s).", layers.len());
+                        if let Some(note) = data::kept_layers_message(&kept_layers) {
+                            self.status_message = format!("{} {note}", self.status_message);
+                            self.error_message = Some(self.status_message.clone());
+                        }
                     }
                 }
                 Ok(IpcResponse::Error(message)) | Err(message) => {

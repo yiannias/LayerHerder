@@ -5,7 +5,7 @@ version = 4
 [[package]]
 name = "acad_bridge"
 version = "0.1.0"
-source = "git+https://github.com/yiannias/AcadBridgeKit?rev=8f66c3f6da61687a772fbb148c71494eadb7d9eb#8f66c3f6da61687a772fbb148c71494eadb7d9eb"
+source = "git+https://github.com/yiannias/AcadBridgeKit?rev=efb33b3eefd4da851e506450666251628b83235f#efb33b3eefd4da851e506450666251628b83235f"
 dependencies = [
  "serde",
  "serde_json",

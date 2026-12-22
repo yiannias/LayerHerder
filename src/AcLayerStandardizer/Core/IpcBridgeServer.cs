@@ -453,40 +453,20 @@ public static class IpcBridgeServer
             settings.GetProperty("match_lineweight").GetBoolean(),
             settings.GetProperty("make_by_layer").GetBoolean());
 
-        var completion = new TaskCompletionSource<LayerApplier.ApplyMappingsResult>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
         try
         {
-            await Application.DocumentManager.ExecuteInCommandContextAsync(_ =>
+            var applied = await RunAsCommandAsync(snapshot, () =>
             {
-                try
-                {
-                    var activeDocument = Application.DocumentManager.MdiActiveDocument;
-                    if (!ReferenceEquals(activeDocument, snapshot.Document))
-                    {
-                        completion.TrySetException(new InvalidOperationException(
-                            NoLongerActiveMessage(snapshot.DrawingName)));
-                    }
-                    else
-                    {
-                        var result = LayerApplier.ApplyMappings(
-                            snapshot.Document.Database, mappings,
-                            snapshot.StandardLayerProperties, propertySettings);
+                var result = LayerApplier.ApplyMappings(
+                    snapshot.Document, mappings, snapshot.StandardLayerProperties, propertySettings);
+                snapshot.Document.Editor.WriteMessage(
+                    $"\nRust mappings applied: {result.Renamed} renamed/merged, {result.Synced} layer properties synced.");
+                if (result.KeptLayers.Count > 0)
+                    snapshot.Document.Editor.WriteMessage(
+                        $"\nKept, still in use: {string.Join(", ", result.KeptLayers)}.");
+                return result;
+            }).ConfigureAwait(false);
 
-                        snapshot.Document.Editor.WriteMessage(
-                            $"\nRust mappings applied: {result.Renamed} renamed/merged, {result.Synced} layer properties synced.");
-                        completion.TrySetResult(result);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    completion.TrySetException(ex);
-                }
-
-                return Task.CompletedTask;
-            }, null);
-
-            var applied = await completion.Task.ConfigureAwait(false);
             return JsonSerializer.Serialize(new
             {
                 type = "Applied",
@@ -495,7 +475,8 @@ public static class IpcBridgeServer
                     protocol_version = version,
                     count = applied.Renamed,
                     remembered = false,
-                    warning = (string?)null
+                    warning = (string?)null,
+                    kept_layers = applied.KeptLayers
                 }
             });
         }
@@ -503,6 +484,35 @@ public static class IpcBridgeServer
         {
             return Error($"Could not apply the mapping plan: {ex.GetBaseException().Message}");
         }
+    }
+
+    // Runs work inside one AutoCAD command (one undo step), only in the drawing the
+    // request was made for.
+    private static async Task<T> RunAsCommandAsync<T>(DrawingSnapshot snapshot, Func<T> work)
+    {
+        var job = new CommandJob<T>(() =>
+        {
+            if (!ReferenceEquals(Application.DocumentManager.MdiActiveDocument, snapshot.Document))
+                throw new InvalidOperationException(NoLongerActiveMessage(snapshot.DrawingName));
+            return work();
+        });
+
+        var refused = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        await Application.DocumentManager.ExecuteInCommandContextAsync(_ =>
+        {
+            try
+            {
+                if (!ReferenceEquals(Application.DocumentManager.MdiActiveDocument, snapshot.Document))
+                    throw new InvalidOperationException(NoLongerActiveMessage(snapshot.DrawingName));
+                RunPendingCommand.Queue(snapshot.Document, job.Run);
+                refused.TrySetResult(false);
+            }
+            catch (Exception ex) { refused.TrySetException(ex); }
+            return Task.CompletedTask;
+        }, null);
+        await refused.Task.ConfigureAwait(false);
+
+        return await job.ResultAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false);
     }
 
     // Also used by ActiveDrawingTracker, so close-guard failures land in the same log.
@@ -545,68 +555,57 @@ public static class IpcBridgeServer
         if (requestedNames.Count == 0)
             return Error("There are no empty layers selected for purging.");
 
-        var completion = new TaskCompletionSource<string[]>(TaskCreationOptions.RunContinuationsAsynchronously);
         try
         {
-            await Application.DocumentManager.ExecuteInCommandContextAsync(_ =>
-            {
-                try
-                {
-                    var activeDocument = Application.DocumentManager.MdiActiveDocument;
-                    if (!ReferenceEquals(activeDocument, snapshot.Document))
-                    {
-                        completion.TrySetException(new InvalidOperationException(
-                            NoLongerActiveMessage(snapshot.DrawingName)));
-                    }
-                    else
-                    {
-                        var stillEmpty = LayerReader.GetEmptyLayers(snapshot.Document.Database);
-                        var purged = new List<string>();
-                        using var transaction = snapshot.Document.Database.TransactionManager.StartTransaction();
-                        var table = (Autodesk.AutoCAD.DatabaseServices.LayerTable)transaction.GetObject(
-                            snapshot.Document.Database.LayerTableId,
-                            Autodesk.AutoCAD.DatabaseServices.OpenMode.ForRead);
-                        foreach (var name in requestedNames)
-                        {
-                            if (!stillEmpty.Contains(name) || !table.Has(name)) continue;
-                            var id = table[name];
-                            if (id == snapshot.Document.Database.Clayer) continue;
-                            var layer = (Autodesk.AutoCAD.DatabaseServices.LayerTableRecord)transaction.GetObject(
-                                id, Autodesk.AutoCAD.DatabaseServices.OpenMode.ForWrite);
-                            try
-                            {
-                                layer.Erase(true);
-                                purged.Add(name);
-                            }
-                            catch
-                            {
-                                // Match the existing WPF purge behavior: skip layers AutoCAD refuses to erase.
-                            }
-                        }
-                        transaction.Commit();
-                        snapshot.Document.Editor.WriteMessage($"\nPurged {purged.Count} empty layer(s).");
-                        completion.TrySetResult(purged.ToArray());
-                    }
-                }
-                catch (Exception ex)
-                {
-                    completion.TrySetException(ex);
-                }
-
-                return Task.CompletedTask;
-            }, null);
-
-            var purged = await completion.Task.ConfigureAwait(false);
+            var (purged, kept) = await RunAsCommandAsync(snapshot, () => Purge(snapshot, requestedNames))
+                .ConfigureAwait(false);
             return JsonSerializer.Serialize(new
             {
                 type = "Purged",
-                payload = new { protocol_version = version, layers = purged }
+                payload = new { protocol_version = version, layers = purged, kept_layers = kept }
             });
         }
         catch (Exception ex)
         {
             return Error($"Could not purge empty layers: {ex.GetBaseException().Message}");
         }
+    }
+
+    // GetEmptyLayers asks AutoCAD whether each layer is unused; anything else stays.
+    private static (string[] Purged, string[] Kept) Purge(DrawingSnapshot snapshot, HashSet<string> requestedNames)
+    {
+        var database = snapshot.Document.Database;
+        var stillEmpty = LayerReader.GetEmptyLayers(database);
+        var purged = new List<string>();
+        var kept = new List<string>();
+        using var transaction = database.TransactionManager.StartTransaction();
+        var table = (Autodesk.AutoCAD.DatabaseServices.LayerTable)transaction.GetObject(
+            database.LayerTableId, Autodesk.AutoCAD.DatabaseServices.OpenMode.ForRead);
+        foreach (var name in requestedNames)
+        {
+            if (!table.Has(name)) continue;
+            if (!stillEmpty.Contains(name))
+            {
+                kept.Add(name);
+                continue;
+            }
+            try
+            {
+                var layer = (Autodesk.AutoCAD.DatabaseServices.LayerTableRecord)transaction.GetObject(
+                    table[name], Autodesk.AutoCAD.DatabaseServices.OpenMode.ForWrite);
+                layer.Erase(true);
+                purged.Add(name);
+            }
+            catch (Exception)
+            {
+                kept.Add(name);
+            }
+        }
+        transaction.Commit();
+        snapshot.Document.Editor.WriteMessage($"\nPurged {purged.Count} empty layer(s).");
+        if (kept.Count > 0)
+            snapshot.Document.Editor.WriteMessage($"\nKept, still in use: {string.Join(", ", kept)}.");
+        return (purged.ToArray(), kept.ToArray());
     }
 
     private static string Error(string message) =>
