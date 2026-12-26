@@ -12,7 +12,7 @@ const PAGE_WIDTH: f32 = 620.0;
 const LIST_WIDTH: f32 = 270.0;
 
 /// The pages, in the order of the list.
-const PAGES: [&str; 11] = [
+const PAGES: [&str; 12] = [
     include_str!("../../../../docs/help/index.md"),
     include_str!("../../../../docs/help/01-getting-started.md"),
     include_str!("../../../../docs/help/02-choosing-a-standard.md"),
@@ -24,6 +24,7 @@ const PAGES: [&str; 11] = [
     include_str!("../../../../docs/help/08-settings.md"),
     include_str!("../../../../docs/help/09-keyboard-and-mouse.md"),
     include_str!("../../../../docs/help/10-when-something-goes-wrong.md"),
+    include_str!("../../../../docs/help/11-about.md"),
 ];
 
 struct Topic {
@@ -52,6 +53,8 @@ enum Span {
     Bold(&'static str),
     Code(&'static str),
     Link(&'static str, &'static str),
+    /// Words, and the web or mail address they open.
+    Web(&'static str, &'static str),
 }
 
 impl Topic {
@@ -151,7 +154,7 @@ fn spans(mut text: &'static str) -> Vec<Span> {
 /// The marked words that `text` starts with, and how long they are with their marks.
 fn marked(text: &'static str, mark: &str) -> Option<(Span, usize)> {
     let inside = &text[mark.len()..];
-    let close = if mark == "[" { "](topic:" } else { mark };
+    let close = if mark == "[" { "](" } else { mark };
     let end = inside.find(close)?;
     let words = &inside[..end];
     let length = mark.len() + end + close.len();
@@ -159,9 +162,16 @@ fn marked(text: &'static str, mark: &str) -> Option<(Span, usize)> {
         "**" => (Span::Bold(words), length),
         "`" => (Span::Code(words), length),
         _ => {
-            let id = &text[length..];
-            let id = &id[..id.find(')')?];
-            (Span::Link(words, id), length + id.len() + 1)
+            let target = &text[length..];
+            let target = &target[..target.find(')')?];
+            let span = match target.strip_prefix("topic:") {
+                Some(id) => Span::Link(words, id),
+                None if target.starts_with("https://") || target.starts_with("mailto:") => {
+                    Span::Web(words, target)
+                }
+                None => return None,
+            };
+            (span, length + target.len() + 1)
         }
     })
 }
@@ -450,6 +460,9 @@ fn words(ui: &mut Ui, spans: &[Span], next: &mut Option<&'static str>) {
                         *next = Some(id);
                     }
                 }
+                Span::Web(text, url) => {
+                    ui.hyperlink_to(*text, *url);
+                }
             }
         }
     });
@@ -565,6 +578,50 @@ mod tests {
                 ]),
             ]
         );
+    }
+
+    #[test]
+    fn a_web_link_opens_in_the_browser() {
+        let url = "https://github.com/yiannias/LayerHerder";
+        assert_eq!(spans("[GitHub](https://github.com/yiannias/LayerHerder)"), [
+            Span::Web("GitHub", url),
+        ]);
+        let help = Help::default();
+        let about = help.topic("herd.about").unwrap();
+        let link = |block: &Block| matches!(block, Block::Text(spans) if spans.iter()
+            .any(|span| matches!(span, Span::Web(_, to) if *to == url)));
+        assert!(about.body.iter().any(link));
+        // Without this feature egui only logs a warning when a link is clicked.
+        let manifest = include_str!("../Cargo.toml");
+        let eframe = manifest.lines().find(|line| line.starts_with("eframe")).unwrap();
+        assert!(eframe.contains("\"links\""), "{eframe}");
+
+        // A click on the link asks for the address.
+        let ctx = egui::Context::default();
+        let mut next = None;
+        let mut frame = |events| {
+            let input = egui::RawInput { events, ..Default::default() };
+            let mut rect = egui::Rect::NOTHING;
+            let mut output = ctx.run_ui(input, |ui| {
+                words(ui, &spans("[GitHub](https://github.com/yiannias/LayerHerder)"), &mut next);
+                rect = ui.min_rect();
+            });
+            output.textures_delta.clear();
+            (rect, output.platform_output.commands)
+        };
+        let at = frame(vec![]).0.left_center() + egui::vec2(4.0, 0.0);
+        let button = |pressed| egui::Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: Default::default(),
+        };
+        frame(vec![egui::Event::PointerMoved(at), button(true)]);
+        let commands = frame(vec![button(false)]).1;
+        assert!(commands.iter().any(|command| matches!(
+            command,
+            egui::OutputCommand::OpenUrl(open) if open.url == url
+        )), "{commands:?}");
     }
 
     #[test]

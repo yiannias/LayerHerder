@@ -47,7 +47,7 @@ sibling. Building outside the umbrella needs GitHub access to the private repo.
 
 ## Privacy
 
-Layer Herder is fully offline. It makes no network connections, does not check for updates, and collects no data. Settings and translation memory are stored only on your computer, in your user profile (`%APPDATA%\AcLayerStandardizer`). The only outbound action is the Settings link to the project website, which opens in your own browser when you click it.
+Layer Herder is fully offline. It makes no network connections, does not check for updates, and collects no data. Settings and translation memory are stored only on your computer, in your user profile (`%APPDATA%\AcLayerStandardizer`). The only outbound actions are the links in Settings and Help, which open in your own browser or mail program when you click them.
 
 ## Code of conduct
 

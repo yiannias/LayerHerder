@@ -14,6 +14,15 @@ Unicode-3.0, BSL-1.0, CC0-1.0 and Unlicense crates are shipped inside each
 crate's source package. A bundled copy of those texts is still to be added
 before a signed release.
 
+## Our Own Shared Code
+
+Both are MIT-licensed, copyright Chris Yiannias.
+
+| Library | Used in | Repository |
+|---|---|---|
+| AcadBridgeKit | `AcLayerStandardizer.dll` and `acad_layer_ui.exe` | https://github.com/yiannias/AcadBridgeKit (private) |
+| SpatialUiKit | `acad_layer_ui.exe` | https://github.com/yiannias/SpatialUiKit |
+
 ## Rust crates (acad_layer_ui.exe)
 
 Every crate below is linked into `acad_layer_ui.exe` (verified against the release build artifacts). Crates are grouped under the direct dependency that first brings them in; each crate is listed once. Crates used only at compile time (proc-macros such as `serde_derive`, and their helpers `syn`, `quote`, `proc-macro2`) are not listed because they are not in the shipped binary.

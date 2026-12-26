@@ -22,3 +22,4 @@ It works on your own computer and makes no network connections.
 - [Settings](topic:herd.settings)
 - [Keyboard and Mouse](topic:herd.keys)
 - [When Something Goes Wrong](topic:herd.troubleshooting)
+- [About Layer Herder](topic:herd.about)
