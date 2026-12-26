@@ -31,6 +31,7 @@ mod menu;
 mod pointer;
 mod sessions;
 mod settings_panel;
+mod window_frame;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default, rename_all = "PascalCase")]
@@ -172,6 +173,8 @@ struct LayerStandardizerApp {
     /// The beta notice banner (from `--first-run-notice`); never persisted.
     notice_visible: bool,
     help: help::Help,
+    /// The app icon on the title row.
+    title_icon: Option<egui::TextureHandle>,
     /// A text box had the focus in the last frame.
     typing: bool,
 }
@@ -243,6 +246,7 @@ impl LayerStandardizerApp {
             standard_file_exists: None,
             notice_visible: first_run_notice,
             help: help::Help::default(),
+            title_icon: None,
             typing: false,
         }
     }
@@ -552,6 +556,9 @@ impl eframe::App for LayerStandardizerApp {
 
         self.drive_live_sync(ui.ctx());
 
+        // Before the editor, which fills what the title row leaves.
+        self.show_title_row(ui, frame);
+
         let previous_threshold = self.mapping_editor.confidence;
         let footer_note = self.sessions.footer_note(self.current_drawing());
         let mut editor_event = self.mapping_editor.show(
@@ -659,6 +666,7 @@ impl eframe::App for LayerStandardizerApp {
         self.capture_user_preferences(ui.ctx());
         let ctx = ui.ctx().clone();
         self.help.show(&ctx, self.owner_hwnd);
+        window_frame::resize_borders(&ctx);
         self.typing = ctx.text_edit_focused();
     }
 
@@ -720,6 +728,28 @@ impl LayerStandardizerApp {
         } else if pressed(Key::Delete) || pressed(Key::Backspace) {
             self.mapping_editor
                 .unmatch_selected(&self.source_layers, &self.matches);
+        }
+    }
+
+    /// The title bar, which the window draws itself.
+    fn show_title_row(&mut self, ui: &mut egui::Ui, frame: &eframe::Frame) {
+        let icon = self.title_icon.get_or_insert_with(|| {
+            let icon = app_icon();
+            let size = [icon.width as usize, icon.height as usize];
+            let image = egui::ColorImage::from_rgba_unmultiplied(size, &icon.rgba);
+            let smooth = egui::TextureOptions {
+                mipmap_mode: Some(egui::TextureFilter::Linear),
+                ..egui::TextureOptions::LINEAR
+            };
+            ui.ctx().load_texture("app_icon", image, smooth)
+        });
+        let asked = window_frame::title_row(ui, Some(icon));
+        if asked.help {
+            self.help.open();
+        }
+        if let (Some(at), Some(window)) = (asked.window_menu, frame.winit_window()) {
+            let at = at * ui.ctx().pixels_per_point();
+            window.show_window_menu(winit::dpi::PhysicalPosition::new(at.x, at.y));
         }
     }
 
@@ -856,7 +886,10 @@ impl LayerStandardizerApp {
             return;
         }
         egui::Area::new(egui::Id::unique("first_run_notice"))
-            .anchor(egui::Align2::CENTER_TOP, egui::vec2(0.0, 12.0))
+            .anchor(
+                egui::Align2::CENTER_TOP,
+                egui::vec2(0.0, window_frame::TITLE_HEIGHT + 12.0),
+            )
             .order(egui::Order::Foreground)
             .show(ctx, |ui| {
                 egui::Frame::new()
@@ -924,7 +957,10 @@ impl LayerStandardizerApp {
         // default_pos only applies the first time the window is shown.
         let width = 440.0;
         let default_pos = ctx.content_rect().center() - egui::vec2(width / 2.0, 220.0);
+        let mut below_title = ctx.content_rect();
+        below_title.min.y += window_frame::TITLE_HEIGHT;
         egui::Window::new("Settings")
+            .constrain_to(below_title)
             .id(egui::Id::unique("settings_panel"))
             .open(&mut open)
             .collapsible(false)
@@ -1701,6 +1737,9 @@ fn main() -> eframe::Result<()> {
             .with_maximized(user_preferences.mapping_editor_maximized)
             .with_title("Layer Herder")
             .with_icon(app_icon())
+            // The window draws its own title bar, with the Help button on it.
+            .with_decorations(false)
+            .with_min_inner_size([480.0, 320.0])
             .with_visible(owner_hwnd.is_none()),
         persistence_path: storage_path,
         persist_window: false,

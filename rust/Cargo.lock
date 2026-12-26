@@ -45,6 +45,7 @@ dependencies = [
  "serde_json",
  "spatial-ui-kit",
  "windows-sys 0.61.2",
+ "winit",
  "winresource",
 ]
 
@@ -2276,7 +2277,7 @@ dependencies = [
 [[package]]
 name = "spatial-ui-kit"
 version = "0.1.0"
-source = "git+https://github.com/yiannias/SpatialUiKit?rev=9dae333f1c0c6d774fbd9f068800ef186f9189ef#9dae333f1c0c6d774fbd9f068800ef186f9189ef"
+source = "git+https://github.com/yiannias/SpatialUiKit?rev=c211daf9e19ff93927476b3dd6c8148ee3f29c6c#c211daf9e19ff93927476b3dd6c8148ee3f29c6c"
 dependencies = [
  "egui",
  "egui_dock",

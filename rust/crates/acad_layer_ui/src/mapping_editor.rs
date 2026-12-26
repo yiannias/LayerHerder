@@ -405,9 +405,9 @@ impl MappingEditor {
                 &target_pairs,
             );
             let (open_settings, open_help) =
-                self.draw_left_panel(ctx, source_layers.len(), empty_layers.len());
+                self.draw_left_panel(ctx, canvas_rect.top(), source_layers.len(), empty_layers.len());
             let choose_standard =
-                self.draw_right_panel(ctx, target_filters, template_name) || target_name_clicked;
+                self.draw_right_panel(ctx, canvas_rect.top(), target_filters, template_name) || target_name_clicked;
             if self.purge_confirmation_open {
                 egui::Window::new("Purge Empty Layers")
                     .order(egui::Order::Foreground)
@@ -670,9 +670,9 @@ impl MappingEditor {
         }
 
         let (open_settings, open_help) =
-            self.draw_left_panel(ctx, source_layers.len(), empty_layers.len());
+            self.draw_left_panel(ctx, canvas_rect.top(), source_layers.len(), empty_layers.len());
         let choose_standard =
-            self.draw_right_panel(ctx, target_filters, template_name) || target_name_clicked;
+            self.draw_right_panel(ctx, canvas_rect.top(), target_filters, template_name) || target_name_clicked;
         if self.purge_confirmation_open {
             egui::Window::new("Purge Empty Layers")
                 .order(egui::Order::Foreground)
@@ -2077,13 +2077,14 @@ impl MappingEditor {
     fn draw_left_panel(
         &mut self,
         ctx: &egui::Context,
+        top: f32,
         source_count: usize,
         empty_count: usize,
     ) -> (bool, bool) {
         let mut open_settings = false;
         let mut open_help = false;
         egui::Area::new(Id::unique("mapping_legend"))
-            .fixed_pos(egui::pos2(24.0, 20.0))
+            .fixed_pos(egui::pos2(24.0, top + 20.0))
             .order(egui::Order::Foreground)
             .show(ctx, |ui| {
                 egui::Frame::new()
@@ -2205,17 +2206,18 @@ impl MappingEditor {
     fn draw_right_panel(
         &mut self,
         ctx: &egui::Context,
+        top: f32,
         filters: &[TargetFilter],
         template_name: &str,
     ) -> bool {
         let mut choose_standard = false;
         egui::Area::new(Id::unique("mapping_target_filters"))
-            .anchor(Align2::RIGHT_TOP, egui::vec2(-20.0, 20.0))
+            .anchor(Align2::RIGHT_TOP, egui::vec2(-20.0, top + 20.0))
             .order(egui::Order::Foreground)
             .show(ctx, |ui| {
                 let min_height = 260.0;
-                let max_height = (ctx.content_rect().height() - 40.0).max(300.0);
-                let default_height = (ctx.content_rect().height() - 180.0).max(280.0);
+                let max_height = (ctx.content_rect().height() - top - 40.0).max(300.0);
+                let default_height = (ctx.content_rect().height() - top - 180.0).max(280.0);
                 let panel_height = self
                     .target_filter_height
                     .unwrap_or(default_height)
@@ -2897,6 +2899,43 @@ mod tests {
             },
         );
         output.textures_delta.clear();
+    }
+
+    #[test]
+    fn the_panels_start_below_the_title_row() {
+        let ctx = egui::Context::default();
+        let mut editor = MappingEditor::default();
+        for _ in 0..3 {
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1400.0, 900.0))),
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                crate::window_frame::title_row(ui, None);
+                let ctx = ui.ctx().clone();
+                editor.show(
+                    ui,
+                    &ctx,
+                    "Plan.dwg",
+                    "Standard.dwg",
+                    &[],
+                    &[],
+                    &[],
+                    &HashSet::new(),
+                    &[],
+                    &HashSet::new(),
+                    "",
+                    None,
+                    false,
+                );
+            });
+            output.textures_delta.clear();
+        }
+        for panel in ["mapping_legend", "mapping_target_filters"] {
+            let rect = ctx.memory(|memory| memory.area_rect(Id::unique(panel))).unwrap();
+            assert!(rect.top() >= crate::window_frame::TITLE_HEIGHT + 19.0, "{panel} {rect:?}");
+            assert!(rect.bottom() <= 900.0, "{panel} {rect:?}");
+        }
     }
 
     fn right_click(

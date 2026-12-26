@@ -18,6 +18,8 @@ Open a drawing in AutoCAD, then do one of these:
 
 The menu item is always there. The ribbon button is there only if you chose it when you installed. Other plug-ins can share the **Toolkit** menu and panel. If another add-in already has a menu named Toolkit, look for **Toolkit Plug-ins** instead. If the window is already open, it comes to the front.
 
+For this guide at any time, press **F1**, click **Help**, or click the circled **i** on the title bar, left of the Minimize button.
+
 ## Your First Drawing
 
 1. Click **Choose Standard** and pick your standard file.

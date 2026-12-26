@@ -10,7 +10,7 @@ related: [herd.mapping, herd.undo]
 
 | Key | What It Does |
 |---|---|
-| F1 | Opens this guide |
+| F1 | Opens this guide, as the circled **i** on the title bar does |
 | Esc | Closes an open menu or dialog, or Settings. Otherwise clears the selection, and then the layer filter boxes |
 | Enter | Presses OK in a message box |
 | Delete or Backspace | Removes the matches of the selected source layers |
@@ -40,3 +40,13 @@ In this guide, **Esc** clears the search, and then closes the guide.
 | Drag with the middle button | Moves around the Node view |
 
 **Fit to View (F)** in the left panel brings everything back into sight.
+
+## The Title Bar
+
+| Action | What It Does |
+|---|---|
+| Click the circled **i** | Opens this guide |
+| Drag the title bar | Moves the window. Drag to the top or a side of the screen to snap it |
+| Double-click the title bar | Maximizes the window, or restores it |
+| Right-click the title bar | Opens the window menu |
+| Drag an edge or a corner | Resizes the window |

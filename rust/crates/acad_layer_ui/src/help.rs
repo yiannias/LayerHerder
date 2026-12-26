@@ -187,6 +187,8 @@ pub struct Help {
     /// AutoCAD owns it, so that it stays above AutoCAD as the main window does.
     owned: bool,
     to_top: bool,
+    /// Kept, so that the window is not given a new icon in every frame.
+    icon: std::sync::Arc<egui::IconData>,
 }
 
 impl Default for Help {
@@ -199,6 +201,7 @@ impl Default for Help {
             to_front: false,
             owned: false,
             to_top: false,
+            icon: std::sync::Arc::new(crate::app_icon()),
         }
     }
 }
@@ -219,6 +222,7 @@ impl Help {
         let id = egui::ViewportId::from_hash_of("layer_herder_help");
         let builder = egui::ViewportBuilder::default()
             .with_title(TITLE)
+            .with_icon(self.icon.clone())
             .with_inner_size([920.0, 680.0])
             .with_min_inner_size([560.0, 320.0]);
         ctx.show_viewport_immediate(id, builder, |ui, _| {

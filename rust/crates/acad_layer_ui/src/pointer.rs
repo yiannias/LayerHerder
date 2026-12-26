@@ -11,6 +11,7 @@ use std::sync::OnceLock;
 
 const GWLP_WNDPROC: i32 = -4;
 const WM_MOUSEMOVE: u32 = 0x200;
+const WM_NCCALCSIZE: u32 = 0x83;
 /// From the first to the last of the presses, releases, and double-clicks.
 const WM_LBUTTONDOWN: u32 = 0x201;
 const WM_MBUTTONDBLCLK: u32 = 0x209;
@@ -20,6 +21,15 @@ const WM_MOUSELEAVE: u32 = 0x2A3;
 unsafe extern "system" {
     fn GetWindowLongPtrW(window: isize, index: i32) -> isize;
     fn SetWindowLongPtrW(window: isize, index: i32, value: isize) -> isize;
+    fn SetWindowPos(
+        window: isize,
+        after: isize,
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+        flags: u32,
+    ) -> i32;
     fn CallWindowProcW(
         procedure: isize,
         window: isize,
@@ -48,6 +58,9 @@ pub fn keep_first_click(window: isize) {
         let next = GetWindowLongPtrW(window, GWLP_WNDPROC);
         if next != 0 && NEXT.set(next).is_ok() {
             SetWindowLongPtrW(window, GWLP_WNDPROC, procedure as *const () as isize);
+            // A window that started maximized was sized before this: size its frame again.
+            // No move, size, order or activation; only the frame.
+            SetWindowPos(window, 0, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0004 | 0x0010 | 0x0020);
         }
     }
 }
@@ -69,7 +82,11 @@ unsafe extern "system" fn procedure(
                 CallWindowProcW(*next, window, WM_MOUSEMOVE, wparam, spot);
             }
         }
-        CallWindowProcW(*next, window, message, wparam, lparam)
+        let result = CallWindowProcW(*next, window, message, wparam, lparam);
+        if message == WM_NCCALCSIZE && wparam != 0 {
+            crate::window_frame::keep_hidden_taskbar_reachable(window, lparam);
+        }
+        result
     }
 }
 

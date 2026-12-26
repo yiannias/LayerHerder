@@ -17,7 +17,8 @@
 
 ## Other Changes
 
-- A built-in guide: press **F1** or click the **Help** button.
+- A built-in guide: press **F1**, click the **Help** button, or click the circled **i** on the title bar.
+- A new dark title bar matches the window. It moves, snaps, maximizes, and closes as before. The Windows 11 layout menu that appears over the Maximize button is not on it: press **Win+Z** instead.
 - **Esc**, **Enter**, and **Delete** keys work in the mapping window.
 - Right-click menus look and behave like Windows' own.
 - In the Target Filter panel, each selected category is solid blue, and **All On/Off** is filled only when every category is on.
