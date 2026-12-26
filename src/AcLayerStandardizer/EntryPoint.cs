@@ -16,14 +16,7 @@ public class EntryPoint : IExtensionApplication
 
     public void Initialize()
     {
-        var config = PluginConfig.Load();
-
-        if (string.IsNullOrWhiteSpace(config.MemoryFilePath))
-        {
-            config.MemoryFilePath = Path.Combine(
-                PluginConfig.ConfigDirectory, "standards_memory.json");
-            config.Save();
-        }
+        var config = PluginConfig.LoadAndCompleteAtStartup();
 
         LayerHerderHost.SetupMenu();
         LayerHerderHost.SetupRibbon(config);

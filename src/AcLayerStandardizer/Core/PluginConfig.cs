@@ -64,6 +64,33 @@ public class PluginConfig
         }
     }
 
+    // Fills in the default memory path and writes it, but never over a file that
+    // cannot be read: that would replace the user's paths with defaults.
+    public static PluginConfig LoadAndCompleteAtStartup()
+    {
+        var config = new PluginConfig();
+        var damaged = false;
+        if (File.Exists(ConfigPath))
+        {
+            try
+            {
+                config = JsonSerializer.Deserialize<PluginConfig>(File.ReadAllText(ConfigPath)) ?? config;
+            }
+            catch
+            {
+                damaged = true;
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(config.MemoryFilePath))
+        {
+            config.MemoryFilePath = Path.Combine(ConfigDirectory, "standards_memory.json");
+            if (!damaged) config.Save();
+        }
+
+        return config;
+    }
+
     public void Save()
     {
         Directory.CreateDirectory(ConfigDirectory);

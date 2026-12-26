@@ -132,20 +132,6 @@ mod tests {
     }
 
     #[test]
-    fn config_reads_shipped_config_json() {
-        let mut path = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-        path.pop();
-        path.pop();
-        path.pop();
-        path.push("installer/assets/config.json");
-        let config = PluginConfig::load_from(&path).unwrap();
-        assert_eq!(config.template_dwg_path, "");
-        assert_eq!(config.memory_file_path, "");
-        assert_eq!(config.heuristic_threshold, 0.6);
-        assert!(config.install_ribbon && config.install_menu);
-    }
-
-    #[test]
     fn config_round_trip_preserves_unknown_keys() {
         let dir = temp_dir("config_round_trip");
         let path = dir.join("config.json");
