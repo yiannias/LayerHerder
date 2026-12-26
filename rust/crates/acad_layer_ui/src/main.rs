@@ -23,6 +23,7 @@ use std::{
 
 mod close_dialog;
 mod data;
+mod help;
 
 mod live_sync;
 mod mapping_editor;
@@ -168,6 +169,9 @@ struct LayerStandardizerApp {
     standard_file_exists: Option<bool>,
     /// The beta notice banner (from `--first-run-notice`); never persisted.
     notice_visible: bool,
+    help: help::Help,
+    /// A text box had the focus in the last frame.
+    typing: bool,
 }
 
 impl LayerStandardizerApp {
@@ -236,6 +240,8 @@ impl LayerStandardizerApp {
             settings: settings_panel::SettingsPanel::default(),
             standard_file_exists: None,
             notice_visible: first_run_notice,
+            help: help::Help::default(),
+            typing: false,
         }
     }
 
@@ -314,6 +320,8 @@ impl eframe::App for LayerStandardizerApp {
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         ui.ctx().set_visuals(self.dark_theme.base.visuals());
         self.attach_to_owner_if_requested(frame, ui.ctx());
+        // Before the worker results, so a key never answers a dialog not yet seen.
+        self.handle_keys(ui.ctx());
         while let Ok(message) = self.ipc_results.try_recv() {
             let result = match message {
                 AppMessage::Ipc(result) => result,
@@ -604,6 +612,10 @@ impl eframe::App for LayerStandardizerApp {
             self.choose_standard_file(ui.ctx(), frame);
         }
 
+        if editor_event.open_help {
+            self.help.open();
+        }
+
         if editor_event.open_settings {
             if !self.settings.open {
                 self.settings.status.clear();
@@ -630,10 +642,7 @@ impl eframe::App for LayerStandardizerApp {
                     }
                     ui.add_space(8.0);
                     if ui.button("OK").clicked() {
-                        self.error_message = None;
-                        if self.close_after_error {
-                            self.close_window(ui.ctx());
-                        }
+                        self.dismiss_error(ui.ctx());
                     }
                 });
         } else {
@@ -641,6 +650,9 @@ impl eframe::App for LayerStandardizerApp {
         }
 
         self.capture_user_preferences(ui.ctx());
+        let ctx = ui.ctx().clone();
+        self.help.show(&ctx, self.owner_hwnd);
+        self.typing = ctx.text_edit_focused();
     }
 
     fn persist_egui_memory(&self) -> bool {
@@ -663,6 +675,54 @@ impl eframe::App for LayerStandardizerApp {
 }
 
 impl LayerStandardizerApp {
+    /// F1, Esc, Enter, and Delete (or Backspace). F1 works everywhere; the others do
+    /// nothing while a text box has the focus or a menu is open.
+    fn handle_keys(&mut self, ctx: &egui::Context) {
+        use egui::Key;
+        let pressed =
+            |key: Key| ctx.input_mut(|input| input.consume_key(egui::Modifiers::NONE, key));
+        if pressed(Key::F1) {
+            self.help.open();
+        }
+        // Esc and Enter take the focus off a text box before the frame starts, so the
+        // last frame counts too. An open menu closes itself on Esc.
+        if self.typing || ctx.text_edit_focused() || egui::Popup::is_any_open(ctx) {
+            return;
+        }
+        // Enter only answers the message box: the other dialogs change the drawing or
+        // throw work away.
+        if self.error_message.is_some() {
+            if pressed(Key::Escape) || pressed(Key::Enter) {
+                self.dismiss_error(ctx);
+            }
+        } else if self.close_dialogs.current().is_some() {
+            if pressed(Key::Escape) {
+                self.close_dialogs.resolve();
+            }
+        } else if self.mapping_editor.purge_confirmation_open() {
+            if pressed(Key::Escape) {
+                self.mapping_editor.cancel_purge();
+            }
+        } else if pressed(Key::Escape) {
+            if self.settings.open {
+                self.settings.open = false;
+            } else {
+                self.mapping_editor.escape();
+            }
+        } else if pressed(Key::Delete) || pressed(Key::Backspace) {
+            self.mapping_editor
+                .unmatch_selected(&self.source_layers, &self.matches);
+        }
+    }
+
+    /// The message box's OK.
+    fn dismiss_error(&mut self, ctx: &egui::Context) {
+        self.error_message = None;
+        if self.close_after_error {
+            self.close_window(ctx);
+        }
+    }
+
     fn capture_user_preferences(&mut self, ctx: &egui::Context) {
         let viewport = ctx.input(|input| input.viewport().clone());
         let maximized = viewport

@@ -60,6 +60,7 @@ pub struct MappingEditorEvent {
     pub purge: bool,
     pub choose_standard: bool,
     pub open_settings: bool,
+    pub open_help: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -379,7 +380,8 @@ impl MappingEditor {
                 &visible_targets,
                 &target_pairs,
             );
-            let open_settings = self.draw_left_panel(ctx, source_layers.len(), empty_layers.len());
+            let (open_settings, open_help) =
+                self.draw_left_panel(ctx, source_layers.len(), empty_layers.len());
             let choose_standard =
                 self.draw_right_panel(ctx, target_filters, template_name) || target_name_clicked;
             if self.purge_confirmation_open {
@@ -417,6 +419,7 @@ impl MappingEditor {
                 purge,
                 choose_standard,
                 open_settings,
+                open_help,
             };
         }
 
@@ -693,7 +696,8 @@ impl MappingEditor {
             }
         }
 
-        let open_settings = self.draw_left_panel(ctx, source_layers.len(), empty_layers.len());
+        let (open_settings, open_help) =
+            self.draw_left_panel(ctx, source_layers.len(), empty_layers.len());
         let choose_standard =
             self.draw_right_panel(ctx, target_filters, template_name) || target_name_clicked;
         if self.purge_confirmation_open {
@@ -732,6 +736,7 @@ impl MappingEditor {
             purge,
             choose_standard,
             open_settings,
+            open_help,
         }
     }
 
@@ -1985,14 +1990,15 @@ impl MappingEditor {
             .collect()
     }
 
-    /// Draws the left panel; returns true when its Settings button was clicked.
+    /// Draws the left panel; returns whether Settings and Help were clicked.
     fn draw_left_panel(
         &mut self,
         ctx: &egui::Context,
         source_count: usize,
         empty_count: usize,
-    ) -> bool {
+    ) -> (bool, bool) {
         let mut open_settings = false;
+        let mut open_help = false;
         egui::Area::new(Id::unique("mapping_legend"))
             .fixed_pos(egui::pos2(24.0, 20.0))
             .order(egui::Order::Foreground)
@@ -2093,15 +2099,24 @@ impl MappingEditor {
                                 .color(Color32::from_rgb(100, 100, 100)),
                         );
                         ui.add_space(6.0);
-                        if ui
-                            .add_sized([150.0, 24.0], egui::Button::new("Settings"))
-                            .clicked()
-                        {
-                            open_settings = true;
-                        }
+                        ui.horizontal(|ui| {
+                            if ui
+                                .add_sized([71.0, 24.0], egui::Button::new("Settings"))
+                                .clicked()
+                            {
+                                open_settings = true;
+                            }
+                            if ui
+                                .add_sized([71.0, 24.0], egui::Button::new("Help"))
+                                .hover_hint("Open the guide (F1)")
+                                .clicked()
+                            {
+                                open_help = true;
+                            }
+                        });
                     });
             });
-        open_settings
+        (open_settings, open_help)
     }
 
     fn draw_right_panel(
@@ -2290,6 +2305,50 @@ impl MappingEditor {
         self.selected_target = None;
         self.dragging_source = None;
         self.purge_confirmation_open = false;
+    }
+
+    pub fn purge_confirmation_open(&self) -> bool {
+        self.purge_confirmation_open
+    }
+
+    pub fn cancel_purge(&mut self) {
+        self.purge_confirmation_open = false;
+    }
+
+    /// Esc with no dialog open: stops a drag, else clears the selection, else the
+    /// layer filter boxes.
+    pub fn escape(&mut self) {
+        if self.dragging_source.take().is_some() {
+            return;
+        }
+        if !self.selected_sources.is_empty() || self.selected_target.is_some() {
+            self.selected_sources.clear();
+            self.selected_target = None;
+            return;
+        }
+        self.source_query.clear();
+        self.target_query.clear();
+    }
+
+    /// Delete: Un-match on the selected source layers that are showing, as one undo step.
+    pub fn unmatch_selected(&mut self, sources: &[String], matches: &[MatchResult]) {
+        let selected = self
+            .visible_sources(sources, matches)
+            .into_iter()
+            .filter_map(|index| {
+                let name = sources.get(index)?;
+                (self.selected_sources.contains(name)
+                    && self.effective_target(name, index, matches).is_some())
+                .then(|| name.clone())
+            })
+            .collect::<Vec<_>>();
+        if selected.is_empty() {
+            return;
+        }
+        self.push_undo_snapshot();
+        for source in selected {
+            self.overrides.insert(source, None);
+        }
     }
 
     pub fn take_edit_state(&mut self) -> crate::sessions::EditState {
@@ -2563,6 +2622,33 @@ mod tests {
         assert_eq!(editor.dragging_source, None);
         assert!(!editor.purge_confirmation_open);
         assert_eq!(editor.unapplied_count(), 1, "connections are not selection");
+    }
+
+    #[test]
+    fn escape_clears_the_selection_and_then_the_filters() {
+        let mut editor = unit_editor();
+        editor.selected_sources.insert("A".into());
+        editor.source_query = "A".into();
+        editor.escape();
+        assert!(editor.selected_sources.is_empty());
+        assert_eq!(editor.source_query, "A");
+        editor.escape();
+        assert!(editor.source_query.is_empty());
+    }
+
+    #[test]
+    fn delete_unmatches_only_showing_selected_sources_as_one_undo_step() {
+        let mut editor = unit_editor();
+        let sources = vec!["A".to_string(), "B".to_string()];
+        for name in &sources {
+            editor.overrides.insert(name.clone(), Some("T".into()));
+            editor.selected_sources.insert(name.clone());
+        }
+        editor.source_query = "a".into();
+        editor.unmatch_selected(&sources, &[]);
+        assert_eq!(editor.overrides.get("A"), Some(&None));
+        assert_eq!(editor.overrides.get("B"), Some(&Some("T".to_string())));
+        assert_eq!(editor.undo_stack.len(), 1);
     }
 
     #[test]
