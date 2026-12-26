@@ -11,7 +11,7 @@ use acad_layer_ipc::{
 use live_sync::LayerRead;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use serde::{Deserialize, Serialize};
-use spatial_ui_kit::theme::ThemePalette;
+use spatial_ui_kit::{theme::ThemePalette, tooltips::ResponseTooltipExt as _};
 use std::{
     collections::{HashMap, HashSet},
     fs,
@@ -794,7 +794,7 @@ impl LayerStandardizerApp {
                                 )
                                 .wrap(),
                             );
-                            if ui.small_button("x").on_hover_text("Dismiss").clicked() {
+                            if ui.small_button("x").hover_hint("Dismiss").clicked() {
                                 self.notice_visible = false;
                             }
                         });
@@ -874,7 +874,7 @@ impl LayerStandardizerApp {
                         };
                         let label = ui.add(egui::Label::new(text).truncate());
                         if !template_path.trim().is_empty() {
-                            label.on_hover_text(template_path);
+                            label.hover_hint(template_path);
                         }
                         ui.add_space(4.0);
                         ui.horizontal(|ui| {
@@ -892,7 +892,7 @@ impl LayerStandardizerApp {
                         match &memory_path {
                             Some(path) => {
                                 ui.add(egui::Label::new(path.as_str()).truncate())
-                                    .on_hover_text(path.as_str());
+                                    .hover_hint(path.as_str());
                             }
                             None => {
                                 ui.label(settings_panel::NO_MEMORY_LOCATION);

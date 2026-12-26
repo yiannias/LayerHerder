@@ -3,7 +3,14 @@ use acad_layer_ipc::{LayerMapping, PropertyMatchSettings, TargetFilter};
 use egui::{
     Align2, Color32, CursorIcon, FontId, Id, Painter, Pos2, Rect, RichText, Sense, Stroke, Vec2,
 };
-use spatial_ui_kit::{choice_toggle::choice_toggle, slider::round_slider};
+use spatial_ui_kit::{
+    choice_toggle::choice_toggle,
+    menu_rows::{menu_hover_style, menu_row},
+    off_on_switch,
+    search::{render_field, SearchCount, SearchFieldOptions},
+    slider::round_slider,
+    tooltips::ResponseTooltipExt as _,
+};
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
@@ -518,13 +525,12 @@ impl MappingEditor {
             }
             if let Some(summary) = target_pairs.get(&name.to_ascii_lowercase()) {
                 if !summary.source_names.is_empty() {
-                    response
-                        .clone()
-                        .on_hover_text(summary.source_names.join("\n"));
+                    response.clone().hover_hint(summary.source_names.join("\n"));
                 }
             }
             response.context_menu(|menu| {
-                if !target_filters.is_empty() && menu.button("All On/Off").clicked() {
+                menu_hover_style(menu);
+                if !target_filters.is_empty() && menu_row(menu, None, "All On/Off", "").clicked() {
                     let all_on = target_filters.iter().all(|filter| {
                         *self
                             .category_visibility
@@ -545,7 +551,9 @@ impl MappingEditor {
                         .category_visibility
                         .entry(filter.name.clone())
                         .or_insert(true);
-                    menu.checkbox(checked, &filter.name);
+                    if menu_row(menu, Some(*checked), &filter.name, "").clicked() {
+                        *checked = !*checked;
+                    }
                 }
             });
         }
@@ -608,15 +616,15 @@ impl MappingEditor {
                     })
             });
             response.context_menu(|menu| {
+                menu_hover_style(menu);
+                let unmatch = if context_sources.len() > 1 {
+                    format!("Un-match ({})", context_sources.len())
+                } else {
+                    "Un-match".to_string()
+                };
                 if menu
-                    .add_enabled(
-                        can_unmatch,
-                        egui::Button::new(if context_sources.len() > 1 {
-                            format!("Un-match ({})", context_sources.len())
-                        } else {
-                            "Un-match".to_string()
-                        }),
-                    )
+                    .add_enabled_ui(can_unmatch, |menu| menu_row(menu, None, &unmatch, ""))
+                    .inner
                     .clicked()
                 {
                     self.push_undo_snapshot();
@@ -626,11 +634,17 @@ impl MappingEditor {
                     menu.close();
                 }
                 menu.separator();
-                menu.checkbox(&mut self.show_exact, "Exact Match");
-                menu.checkbox(&mut self.show_memory, "Memory Match");
-                menu.checkbox(&mut self.show_heuristic, "Heuristic Match");
-                menu.checkbox(&mut self.show_manual, "Manual Match");
-                menu.checkbox(&mut self.show_unmatched, "Unmatched");
+                for (label, shown) in [
+                    ("Exact Match", &mut self.show_exact),
+                    ("Memory Match", &mut self.show_memory),
+                    ("Heuristic Match", &mut self.show_heuristic),
+                    ("Manual Match", &mut self.show_manual),
+                    ("Unmatched", &mut self.show_unmatched),
+                ] {
+                    if menu_row(menu, Some(*shown), label, "").clicked() {
+                        *shown = !*shown;
+                    }
+                }
             });
             if response.clicked() {
                 let extend = ctx.input(|input| input.modifiers.ctrl || input.modifiers.shift);
@@ -956,7 +970,7 @@ impl MappingEditor {
                 Pos2::new(header_rect.left() + 14.0, header_rect.top() + 58.0),
                 Vec2::new((header_rect.width() - 28.0).min(300.0), 24.0),
             );
-            filter_field(ui, field, query, hint, 13.0);
+            list_search_field(ui, field, query, hint);
         }
 
         self.update_column_scroll(ctx, source_rows_rect, visible_sources.len(), true);
@@ -1038,7 +1052,7 @@ impl MappingEditor {
             }
             if let Some(summary) = summary {
                 if !summary.source_names.is_empty() {
-                    response.on_hover_text(summary.source_names.join("\n"));
+                    response.hover_hint(summary.source_names.join("\n"));
                 }
             }
         }
@@ -1722,8 +1736,9 @@ impl MappingEditor {
 
         let mut delete_connection = None;
         canvas.context_menu(|menu| {
+            menu_hover_style(menu);
             if let Some((distance, source)) = &nearest {
-                if *distance <= 7.0 && menu.button("Delete Connection").clicked() {
+                if *distance <= 7.0 && menu_row(menu, None, "Delete Connection", "").clicked() {
                     delete_connection = Some(source.clone());
                     menu.close();
                 } else if *distance > 7.0 {
@@ -2047,9 +2062,7 @@ impl MappingEditor {
                                         .corner_radius(7)
                                         .min_size(Vec2::new(74.0, 28.0)),
                                 )
-                                .on_hover_text(
-                                    "Remove unused empty layers from the active drawing.",
-                                )
+                                .hover_hint("Remove unused empty layers from the active drawing.")
                                 .clicked()
                             {
                                 self.purge_confirmation_open = true;
@@ -2390,7 +2403,22 @@ fn filter_field_rect(top_left: Pos2, zoom: f32) -> Rect {
     )
 }
 
-/// A text filter box with a clearly visible light-grey frame.
+/// The kit's search field over a column list, which does not zoom.
+fn list_search_field(ui: &mut egui::Ui, rect: Rect, query: &mut String, hint: &str) {
+    let mut child = ui.new_child(egui::UiBuilder::new().id_salt(hint).max_rect(rect));
+    render_field(
+        &mut child,
+        query,
+        SearchFieldOptions {
+            hint,
+            height: rect.height(),
+            count: SearchCount::Hidden,
+        },
+    );
+}
+
+/// A node canvas filter box with a clearly visible light-grey frame. It scales
+/// with zoom, which the kit's fixed-size search field cannot do.
 fn filter_field(ui: &mut egui::Ui, rect: Rect, query: &mut String, hint: &str, font_px: f32) {
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect));
     let visuals = child.visuals_mut();
@@ -2434,7 +2462,7 @@ fn filter_button(ui: &mut egui::Ui, label: &str, color: Color32, enabled: &mut b
 fn draw_columns_slider(ui: &mut egui::Ui, stop: usize) -> usize {
     let mut value = stop as f64;
     round_slider(ui, &mut value, 0.0..=MAX_COLUMN_STOP as f64, Some(1.0))
-        .on_hover_text("Node columns per side (Auto wraps at 25 nodes per column)");
+        .hover_hint("Node columns per side (Auto wraps at 25 nodes per column)");
     let stop = value.round() as usize;
     ui.label(
         RichText::new(column_stop_label(stop))
@@ -2458,7 +2486,7 @@ fn property_toggle(ui: &mut egui::Ui, label: &str, value: &mut bool) {
                 .color(Color32::from_rgb(180, 180, 180)),
         );
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.checkbox(value, "");
+            off_on_switch::switch(ui, value, label);
         });
     });
 }

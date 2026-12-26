@@ -8,7 +8,7 @@ description = "Spatial UI Kit frontend for Layer Herder"
 acad_layer_core = { path = "../acad_layer_core" }
 acad_layer_ipc = { path = "../acad_layer_ipc" }
 acad_bridge = { git = "https://github.com/yiannias/AcadBridgeKit", rev = "efb33b3eefd4da851e506450666251628b83235f" }
-spatial-ui-kit = { git = "https://github.com/yiannias/SpatialUiKit", rev = "2ad93e85670da50f604a0bf0b5c23bc42a29c048" }
+spatial-ui-kit = { git = "https://github.com/yiannias/SpatialUiKit", rev = "9dae333f1c0c6d774fbd9f068800ef186f9189ef" }
 egui = "0.37"
 eframe = { version = "0.37", default-features = false, features = ["wgpu", "default_fonts", "persistence"] }
 raw-window-handle = "0.6.2"
