@@ -5,12 +5,12 @@ use egui::{
 };
 use spatial_ui_kit::{
     choice_toggle::choice_toggle,
-    menu_rows::{menu_hover_style, menu_row},
     off_on_switch,
     search::{render_field, SearchCount, SearchFieldOptions},
     slider::round_slider,
     tooltips::ResponseTooltipExt as _,
 };
+use crate::menu;
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
@@ -53,6 +53,27 @@ fn node_label_px(zoom: f32) -> f32 {
     NODE_LABEL_SIZE * zoom
 }
 
+/// One of the "which matches to show" switches.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum MatchKind {
+    Exact,
+    Memory,
+    Heuristic,
+    Manual,
+    Unmatched,
+}
+
+/// What a right-click menu item does.
+#[derive(Debug, Clone, PartialEq)]
+pub enum MenuAction {
+    /// Turns all these target groups on, or off when all are on.
+    AllGroups(Vec<String>),
+    ToggleGroup(String),
+    ToggleMatches(MatchKind),
+    /// Removes the matches of these source layers, as one undo step.
+    Unmatch(Vec<String>),
+}
+
 #[derive(Debug, Default)]
 pub struct MappingEditorEvent {
     pub confidence: Option<f64>,
@@ -79,8 +100,8 @@ struct TargetPairSummary {
 pub struct MappingEditor {
     pub confidence: f64,
     pub overrides: HashMap<String, Option<String>>,
-    // The source layer whose line was right-clicked; its menu stays up across frames.
-    menu_connection: Option<String>,
+    // A right-click menu for the window to show before the next frame.
+    menu: Option<menu::Request<MenuAction>>,
     undo_stack: Vec<HashMap<String, Option<String>>>,
     redo_stack: Vec<HashMap<String, Option<String>>>,
     source_query: String,
@@ -122,7 +143,7 @@ impl Default for MappingEditor {
         Self {
             confidence: 0.6,
             overrides: HashMap::new(),
-            menu_connection: None,
+            menu: None,
             undo_stack: Vec::new(),
             redo_stack: Vec::new(),
             source_query: String::new(),
@@ -534,34 +555,10 @@ impl MappingEditor {
                     response.clone().hover_hint(summary.source_names.join("\n"));
                 }
             }
-            response.context_menu(|menu| {
-                menu_hover_style(menu);
-                if !target_filters.is_empty() && menu_row(menu, None, "All On/Off", "").clicked() {
-                    let all_on = target_filters.iter().all(|filter| {
-                        *self
-                            .category_visibility
-                            .entry(filter.name.clone())
-                            .or_insert(true)
-                    });
-                    for filter in target_filters {
-                        self.category_visibility
-                            .insert(filter.name.clone(), !all_on);
-                    }
-                    menu.close();
-                }
-                if !target_filters.is_empty() {
-                    menu.separator();
-                }
-                for filter in target_filters {
-                    let checked = self
-                        .category_visibility
-                        .entry(filter.name.clone())
-                        .or_insert(true);
-                    if menu_row(menu, Some(*checked), &filter.name, "").clicked() {
-                        *checked = !*checked;
-                    }
-                }
-            });
+            if response.secondary_clicked() {
+                let items = self.target_menu(target_filters);
+                self.ask_for_menu(&response, items);
+            }
         }
 
         for (index, rect) in &source_positions {
@@ -621,37 +618,10 @@ impl MappingEditor {
                             .is_some_and(|result| result.target_layer.is_some())
                     })
             });
-            response.context_menu(|menu| {
-                menu_hover_style(menu);
-                let unmatch = if context_sources.len() > 1 {
-                    format!("Un-match ({})", context_sources.len())
-                } else {
-                    "Un-match".to_string()
-                };
-                if menu
-                    .add_enabled_ui(can_unmatch, |menu| menu_row(menu, None, &unmatch, ""))
-                    .inner
-                    .clicked()
-                {
-                    self.push_undo_snapshot();
-                    for source in &context_sources {
-                        self.overrides.insert(source.clone(), None);
-                    }
-                    menu.close();
-                }
-                menu.separator();
-                for (label, shown) in [
-                    ("Exact Match", &mut self.show_exact),
-                    ("Memory Match", &mut self.show_memory),
-                    ("Heuristic Match", &mut self.show_heuristic),
-                    ("Manual Match", &mut self.show_manual),
-                    ("Unmatched", &mut self.show_unmatched),
-                ] {
-                    if menu_row(menu, Some(*shown), label, "").clicked() {
-                        *shown = !*shown;
-                    }
-                }
-            });
+            if response.secondary_clicked() {
+                let items = self.source_menu(context_sources, can_unmatch);
+                self.ask_for_menu(&response, items);
+            }
             if response.clicked() {
                 let extend = ctx.input(|input| input.modifiers.ctrl || input.modifiers.shift);
                 if extend {
@@ -1745,22 +1715,138 @@ impl MappingEditor {
             .map(|(_, source)| source);
 
         if canvas.secondary_clicked() {
-            self.menu_connection = nearest.clone();
+            if let Some(source) = nearest.clone() {
+                let delete = menu::Item::Action {
+                    action: MenuAction::Unmatch(vec![source]),
+                    label: "Delete Connection".to_string(),
+                    checked: false,
+                    enabled: true,
+                };
+                self.ask_for_menu(canvas, vec![delete]);
+            }
         }
-        let mut delete_connection = None;
-        if let Some(source) = self.menu_connection.clone() {
-            canvas.context_menu(|menu| {
-                menu_hover_style(menu);
-                if menu_row(menu, None, "Delete Connection", "").clicked() {
-                    delete_connection = Some(source.clone());
-                    menu.close();
-                }
+        if let Some(source) = nearest.filter(|_| canvas.clicked()) {
+            self.choose(MenuAction::Unmatch(vec![source]));
+        }
+    }
+
+    /// All On/Off, then a checked item for each group of target layers.
+    fn target_menu(&mut self, filters: &[TargetFilter]) -> Vec<menu::Item<MenuAction>> {
+        if filters.is_empty() {
+            return Vec::new();
+        }
+        let names = filters.iter().map(|filter| filter.name.clone()).collect();
+        let mut items = vec![
+            menu::Item::Action {
+                action: MenuAction::AllGroups(names),
+                label: "All On/Off".to_string(),
+                checked: false,
+                enabled: true,
+            },
+            menu::Item::Separator,
+        ];
+        for filter in filters {
+            items.push(menu::Item::Action {
+                action: MenuAction::ToggleGroup(filter.name.clone()),
+                label: filter.name.clone(),
+                checked: *self
+                    .category_visibility
+                    .entry(filter.name.clone())
+                    .or_insert(true),
+                enabled: true,
             });
         }
-        if let Some(source) = delete_connection.or_else(|| nearest.filter(|_| canvas.clicked())) {
-            self.menu_connection = None;
-            self.push_undo_snapshot();
-            self.overrides.insert(source, None);
+        items
+    }
+
+    /// Un-match, then a checked item for each kind of match.
+    fn source_menu(
+        &mut self,
+        sources: Vec<String>,
+        can_unmatch: bool,
+    ) -> Vec<menu::Item<MenuAction>> {
+        let unmatch = if sources.len() > 1 {
+            format!("Un-match ({})", sources.len())
+        } else {
+            "Un-match".to_string()
+        };
+        let mut items = vec![
+            menu::Item::Action {
+                action: MenuAction::Unmatch(sources),
+                label: unmatch,
+                checked: false,
+                enabled: can_unmatch,
+            },
+            menu::Item::Separator,
+        ];
+        for (label, kind) in [
+            ("Exact Match", MatchKind::Exact),
+            ("Memory Match", MatchKind::Memory),
+            ("Heuristic Match", MatchKind::Heuristic),
+            ("Manual Match", MatchKind::Manual),
+            ("Unmatched", MatchKind::Unmatched),
+        ] {
+            items.push(menu::Item::Action {
+                action: MenuAction::ToggleMatches(kind),
+                label: label.to_string(),
+                checked: *self.match_switch(kind),
+                enabled: true,
+            });
+        }
+        items
+    }
+
+    fn match_switch(&mut self, kind: MatchKind) -> &mut bool {
+        match kind {
+            MatchKind::Exact => &mut self.show_exact,
+            MatchKind::Memory => &mut self.show_memory,
+            MatchKind::Heuristic => &mut self.show_heuristic,
+            MatchKind::Manual => &mut self.show_manual,
+            MatchKind::Unmatched => &mut self.show_unmatched,
+        }
+    }
+
+    /// Keeps a menu for the window to show once this frame is on the screen.
+    fn ask_for_menu(&mut self, response: &egui::Response, items: Vec<menu::Item<MenuAction>>) {
+        let Some(position) = response.interact_pointer_pos() else {
+            return;
+        };
+        if items.is_empty() {
+            return;
+        }
+        self.menu = Some(menu::Request { position, items });
+        response.ctx.request_repaint();
+    }
+
+    pub fn take_menu(&mut self) -> Option<menu::Request<MenuAction>> {
+        self.menu.take()
+    }
+
+    /// Does what the chosen menu item says.
+    pub fn choose(&mut self, action: MenuAction) {
+        match action {
+            MenuAction::AllGroups(names) => {
+                let all_on = names
+                    .iter()
+                    .all(|name| *self.category_visibility.get(name).unwrap_or(&true));
+                for name in names {
+                    self.category_visibility.insert(name, !all_on);
+                }
+            }
+            MenuAction::ToggleGroup(name) => {
+                let shown = self.category_visibility.entry(name).or_insert(true);
+                *shown = !*shown;
+            }
+            MenuAction::ToggleMatches(kind) => {
+                let shown = self.match_switch(kind);
+                *shown = !*shown;
+            }
+            MenuAction::Unmatch(sources) => {
+                self.push_undo_snapshot();
+                for source in sources {
+                    self.overrides.insert(source, None);
+                }
+            }
         }
     }
 
@@ -2298,7 +2384,7 @@ impl MappingEditor {
     /// Clears selection, highlight, an in-progress drag and the purge prompt, so a
     /// drawing switch does not carry them over to the next drawing.
     pub fn clear_selection(&mut self) {
-        self.menu_connection = None;
+        self.menu = None;
         self.selected_sources.clear();
         self.selected_target = None;
         self.dragging_source = None;
@@ -2763,6 +2849,153 @@ mod tests {
         assert_eq!(column_stop_label(0), "Auto");
         assert_eq!(column_stop_label(1), "1 column");
         assert_eq!(column_stop_label(3), "3 columns");
+    }
+
+    /// Runs the editor headless with one source layer matched to one target layer. A menu is
+    /// only asked for here; showing it is the window's job, so none ever opens.
+    fn editor_frame(ctx: &egui::Context, editor: &mut MappingEditor, events: Vec<egui::Event>) {
+        let matches = [MatchResult {
+            source_layer: "A-WALL".to_string(),
+            target_layer: Some("Walls".to_string()),
+            confidence: 1.0,
+            source: MatchSource::Exact,
+        }];
+        let filters = [TargetFilter {
+            name: "Architectural".to_string(),
+            layers: vec!["Walls".to_string()],
+            sort_group: String::new(),
+        }];
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1400.0, 900.0))),
+                events,
+                ..Default::default()
+            },
+            |ui| {
+                let ctx = ui.ctx().clone();
+                editor.show(
+                    ui,
+                    &ctx,
+                    "Plan.dwg",
+                    "Standard.dwg",
+                    &["A-WALL".to_string()],
+                    &["Walls".to_string()],
+                    &matches,
+                    &HashSet::new(),
+                    &filters,
+                    &HashSet::new(),
+                    "",
+                    None,
+                    false,
+                );
+            },
+        );
+        output.textures_delta.clear();
+    }
+
+    fn right_click(
+        ctx: &egui::Context,
+        editor: &mut MappingEditor,
+        at: Pos2,
+    ) -> menu::Request<MenuAction> {
+        editor_frame(ctx, editor, vec![egui::Event::PointerMoved(at)]);
+        for pressed in [true, false] {
+            editor_frame(
+                ctx,
+                editor,
+                vec![egui::Event::PointerButton {
+                    pos: at,
+                    button: egui::PointerButton::Secondary,
+                    pressed,
+                    modifiers: egui::Modifiers::NONE,
+                }],
+            );
+        }
+        editor.take_menu().expect("a menu to show")
+    }
+
+    /// The labels, each with its check mark and enabled state. A separator is "-".
+    fn lines(menu: &menu::Request<MenuAction>) -> Vec<(&str, bool, bool)> {
+        menu.items
+            .iter()
+            .map(|item| match item {
+                menu::Item::Action {
+                    label,
+                    checked,
+                    enabled,
+                    ..
+                } => (label.as_str(), *checked, *enabled),
+                menu::Item::Separator => ("-", false, false),
+            })
+            .collect()
+    }
+
+    fn action(menu: &menu::Request<MenuAction>, index: usize) -> MenuAction {
+        match &menu.items[index] {
+            menu::Item::Action { action, .. } => action.clone(),
+            menu::Item::Separator => panic!("a separator"),
+        }
+    }
+
+    #[test]
+    fn each_right_click_asks_for_its_menu_and_a_choice_does_it() {
+        let ctx = egui::Context::default();
+        let mut editor = MappingEditor {
+            animations: false,
+            ..unit_editor()
+        };
+        for _ in 0..3 {
+            editor_frame(&ctx, &mut editor, Vec::new());
+        }
+        let source = editor.drawn_rects[&(true, 0)];
+        let target = editor.drawn_rects[&(false, 0)];
+
+        let menu = right_click(&ctx, &mut editor, target.center());
+        assert_eq!(
+            lines(&menu),
+            [
+                ("All On/Off", false, true),
+                ("-", false, false),
+                ("Architectural", true, true),
+            ]
+        );
+        editor.choose(action(&menu, 2));
+        assert!(!editor.category_visibility["Architectural"]);
+        editor.choose(action(&menu, 0));
+        assert!(editor.category_visibility["Architectural"]);
+        editor.choose(action(&menu, 0));
+        assert!(!editor.category_visibility["Architectural"]);
+        editor.choose(action(&menu, 0));
+
+        let menu = right_click(&ctx, &mut editor, source.center());
+        assert_eq!(
+            lines(&menu),
+            [
+                ("Un-match", false, true),
+                ("-", false, false),
+                ("Exact Match", true, true),
+                ("Memory Match", true, true),
+                ("Heuristic Match", true, true),
+                ("Manual Match", true, true),
+                ("Unmatched", true, true),
+            ]
+        );
+        editor.choose(action(&menu, 3));
+        assert!(!editor.show_memory);
+
+        let line = Pos2::new(
+            (source.right() + target.left()) / 2.0,
+            (source.center().y + target.center().y) / 2.0,
+        );
+        let menu = right_click(&ctx, &mut editor, line);
+        assert_eq!(lines(&menu), [("Delete Connection", false, true)]);
+        assert!(editor.overrides.is_empty(), "nothing before the choice");
+        editor.choose(action(&menu, 0));
+        assert_eq!(editor.overrides.get("A-WALL"), Some(&None));
+        assert_eq!(editor.undo_stack.len(), 1);
+
+        let menu = right_click(&ctx, &mut editor, source.center());
+        assert_eq!(lines(&menu)[0], ("Un-match", false, false));
     }
 
     #[test]

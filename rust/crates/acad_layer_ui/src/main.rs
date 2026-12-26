@@ -27,6 +27,8 @@ mod help;
 
 mod live_sync;
 mod mapping_editor;
+mod menu;
+mod pointer;
 mod sessions;
 mod settings_panel;
 
@@ -320,6 +322,11 @@ impl eframe::App for LayerStandardizerApp {
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         ui.ctx().set_visuals(self.dark_theme.base.visuals());
         self.attach_to_owner_if_requested(frame, ui.ctx());
+        if let Ok(window) = native_window(frame) {
+            pointer::keep_first_click(window);
+        }
+        // Before anything changes, so the choice is for what was right-clicked.
+        self.show_menu(ui.ctx(), frame);
         // Before the worker results, so a key never answers a dialog not yet seen.
         self.handle_keys(ui.ctx());
         while let Ok(message) = self.ipc_results.try_recv() {
@@ -676,7 +683,8 @@ impl eframe::App for LayerStandardizerApp {
 
 impl LayerStandardizerApp {
     /// F1, Esc, Enter, and Delete (or Backspace). F1 works everywhere; the others do
-    /// nothing while a text box has the focus or a menu is open.
+    /// nothing while a text box has the focus. An open right-click menu is Windows' own,
+    /// and takes the keys itself.
     fn handle_keys(&mut self, ctx: &egui::Context) {
         use egui::Key;
         let pressed =
@@ -685,8 +693,8 @@ impl LayerStandardizerApp {
             self.help.open();
         }
         // Esc and Enter take the focus off a text box before the frame starts, so the
-        // last frame counts too. An open menu closes itself on Esc.
-        if self.typing || ctx.text_edit_focused() || egui::Popup::is_any_open(ctx) {
+        // last frame counts too.
+        if self.typing || ctx.text_edit_focused() {
             return;
         }
         // Enter only answers the message box: the other dialogs change the drawing or
@@ -712,6 +720,21 @@ impl LayerStandardizerApp {
         } else if pressed(Key::Delete) || pressed(Key::Backspace) {
             self.mapping_editor
                 .unmatch_selected(&self.source_layers, &self.matches);
+        }
+    }
+
+    /// Shows the menu that was asked for in the last frame, which is on the screen by now.
+    /// The window stands still until the menu closes.
+    fn show_menu(&mut self, ctx: &egui::Context, frame: &eframe::Frame) {
+        let Some(request) = self.mapping_editor.take_menu() else {
+            return;
+        };
+        match native_window(frame)
+            .and_then(|window| menu::show(window, ctx.pixels_per_point(), &request))
+        {
+            Ok(Some(action)) => self.mapping_editor.choose(action),
+            Ok(None) => {}
+            Err(error) => self.error_message = Some(error),
         }
     }
 
@@ -1615,6 +1638,11 @@ impl LayerStandardizerApp {
 /// Makes the window owned by AutoCAD's main window. The Win32 call lives in the
 /// shared kit; this only gets the window's handle from eframe.
 fn attach_native_window_to_owner(frame: &eframe::Frame, owner_hwnd: isize) -> Result<(), String> {
+    acad_bridge::owner::attach_to_owner(native_window(frame)?, owner_hwnd)
+}
+
+/// Windows' own handle of this window.
+fn native_window(frame: &eframe::Frame) -> Result<isize, String> {
     let window = frame
         .winit_window()
         .ok_or_else(|| "the native window handle is unavailable".to_string())?;
@@ -1622,7 +1650,7 @@ fn attach_native_window_to_owner(frame: &eframe::Frame, owner_hwnd: isize) -> Re
     let RawWindowHandle::Win32(handle) = handle.as_raw() else {
         return Err("the UI window does not have a Win32 handle".to_string());
     };
-    acad_bridge::owner::attach_to_owner(handle.hwnd.get(), owner_hwnd)
+    Ok(handle.hwnd.get())
 }
 
 /// Title-bar and taskbar icon. Raw 64x64 RGBA, generated with the other
@@ -1634,6 +1662,15 @@ fn app_icon() -> egui::IconData {
         width: 64,
         height: 64,
     }
+}
+
+/// Counts a click however long the button is held, and if the mouse slips a little.
+/// egui drops one held over 0.8 seconds or moved over 6 points, without a word.
+fn accept_slow_clicks(ctx: &egui::Context) {
+    ctx.options_mut(|options| {
+        options.input_options.max_click_duration = f64::INFINITY;
+        options.input_options.max_click_dist = 10.0;
+    });
 }
 
 fn main() -> eframe::Result<()> {
@@ -1676,6 +1713,7 @@ fn main() -> eframe::Result<()> {
         "Layer Herder",
         options,
         Box::new(move |cc| {
+            accept_slow_clicks(&cc.egui_ctx);
             if owner_hwnd.is_some() {
                 let snapshot_sender = ipc_tx.clone();
                 let repaint = cc.egui_ctx.clone();
