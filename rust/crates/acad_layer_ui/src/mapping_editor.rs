@@ -79,6 +79,8 @@ struct TargetPairSummary {
 pub struct MappingEditor {
     pub confidence: f64,
     pub overrides: HashMap<String, Option<String>>,
+    // The source layer whose line was right-clicked; its menu stays up across frames.
+    menu_connection: Option<String>,
     undo_stack: Vec<HashMap<String, Option<String>>>,
     redo_stack: Vec<HashMap<String, Option<String>>>,
     source_query: String,
@@ -120,6 +122,7 @@ impl Default for MappingEditor {
         Self {
             confidence: 0.6,
             overrides: HashMap::new(),
+            menu_connection: None,
             undo_stack: Vec::new(),
             redo_stack: Vec::new(),
             source_query: String::new(),
@@ -1721,47 +1724,41 @@ impl MappingEditor {
         targets: &HashMap<usize, Rect>,
         target_rects_by_name: &HashMap<String, Rect>,
     ) {
-        let Some(pointer) = canvas.interact_pointer_pos() else {
-            return;
-        };
-        if sources
-            .values()
-            .chain(targets.values())
-            .any(|rect| rect.contains(pointer))
-        {
-            return;
-        }
-        let nearest = self.nearest_connection_at(
-            pointer,
-            matches,
-            source_names,
-            sources,
-            target_rects_by_name,
-        );
+        let nearest = canvas
+            .interact_pointer_pos()
+            .filter(|pointer| {
+                !sources
+                    .values()
+                    .chain(targets.values())
+                    .any(|rect| rect.contains(*pointer))
+            })
+            .and_then(|pointer| {
+                self.nearest_connection_at(
+                    pointer,
+                    matches,
+                    source_names,
+                    sources,
+                    target_rects_by_name,
+                )
+            })
+            .filter(|(distance, _)| *distance <= 7.0)
+            .map(|(_, source)| source);
 
+        if canvas.secondary_clicked() {
+            self.menu_connection = nearest.clone();
+        }
         let mut delete_connection = None;
-        canvas.context_menu(|menu| {
-            menu_hover_style(menu);
-            if let Some((distance, source)) = &nearest {
-                if *distance <= 7.0 && menu_row(menu, None, "Delete Connection", "").clicked() {
+        if let Some(source) = self.menu_connection.clone() {
+            canvas.context_menu(|menu| {
+                menu_hover_style(menu);
+                if menu_row(menu, None, "Delete Connection", "").clicked() {
                     delete_connection = Some(source.clone());
                     menu.close();
-                } else if *distance > 7.0 {
-                    menu.close();
                 }
-            } else {
-                menu.close();
-            }
-        });
-        if let Some(source) = delete_connection {
-            self.push_undo_snapshot();
-            self.overrides.insert(source, None);
-            return;
+            });
         }
-        if !canvas.clicked() {
-            return;
-        }
-        if let Some((_, source)) = nearest.filter(|(distance, _)| *distance <= 7.0) {
+        if let Some(source) = delete_connection.or_else(|| nearest.filter(|_| canvas.clicked())) {
+            self.menu_connection = None;
             self.push_undo_snapshot();
             self.overrides.insert(source, None);
         }
