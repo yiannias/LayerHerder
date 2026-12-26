@@ -11,6 +11,8 @@ namespace AcLayerStandardizer;
 public class EntryPoint : IExtensionApplication
 {
     private DispatcherTimer? _uiTimer;
+    private bool _menuSettled;
+    private bool _ribbonSettled;
 
     public void Initialize()
     {
@@ -23,7 +25,8 @@ public class EntryPoint : IExtensionApplication
             config.Save();
         }
 
-        SetupMenuAndRibbon(config);
+        LayerHerderHost.SetupMenu(config);
+        LayerHerderHost.SetupRibbon(config);
 
         // Once more shortly after startup, so plug-ins that loaded in the meantime
         // and this one settle into the shared menu and panel.
@@ -44,17 +47,14 @@ public class EntryPoint : IExtensionApplication
         System.Diagnostics.Debug.WriteLine("AcLayerStandardizer loaded.");
     }
 
-    // False while the ribbon is not ready yet.
-    private static bool SetupMenuAndRibbon(PluginConfig config)
-    {
-        LayerHerderHost.SetupMenu(config);
-        return LayerHerderHost.SetupRibbon(config);
-    }
-
-    // Runs the setup after a short delay, and again until the ribbon is ready.
+    // Runs the setup after a short delay, and again until both have succeeded.
+    // Each stops being redone once it succeeds, so a menu the user then takes
+    // off the menu bar stays off.
     private void ScheduleMenuAndRibbon()
     {
         _uiTimer?.Stop();
+        _menuSettled = false;
+        _ribbonSettled = false;
         _uiTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         _uiTimer.Tick += OnUiTimer;
         _uiTimer.Start();
@@ -64,7 +64,10 @@ public class EntryPoint : IExtensionApplication
     {
         try
         {
-            if (SetupMenuAndRibbon(PluginConfig.Load()))
+            var config = PluginConfig.Load();
+            if (!_menuSettled) _menuSettled = LayerHerderHost.SetupMenu(config);
+            if (!_ribbonSettled) _ribbonSettled = LayerHerderHost.SetupRibbon(config);
+            if (_menuSettled && _ribbonSettled)
             {
                 _uiTimer?.Stop();
                 _uiTimer = null;
