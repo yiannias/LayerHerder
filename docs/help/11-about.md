@@ -2,7 +2,7 @@
 id: herd.about
 title: About Layer Herder
 commands: []
-keywords: [about, github, open source, free, license, contact, email, feedback, suggestions, project]
+keywords: [about, website, github, open source, free, license, contact, email, feedback, suggestions, project]
 related: [herd.troubleshooting]
 ---
 
@@ -12,13 +12,19 @@ Layer Herder is an AutoCAD plug-in that matches the layers in your drawings to y
 
 Layer Herder is free and open source, under the MIT License, copyright Chris Yiannias. You may use it, copy it, change it, and share it, including at work, as long as the copyright and license notice stay with it. It comes with no warranty.
 
-It is built with a shared library of ours, AcadBridgeKit, whose repository is private. That means not all of the code needed to build Layer Herder is public.
+It is built with a shared library of ours, AcadBridgeKit, which is public too: [github.com/yiannias/AcadBridgeKit](https://github.com/yiannias/AcadBridgeKit).
+
+## The Project Website
+
+[layerherd.com](https://layerherd.com)
+
+The website has screenshots, a walkthrough, and the latest download.
 
 ## The Project on GitHub
 
 [github.com/yiannias/LayerHerder](https://github.com/yiannias/LayerHerder)
 
-GitHub is the website where the project lives. You can download releases there, read the code, and see what is being worked on.
+The code lives on GitHub, a site for sharing software. You can read the code there, find every release, and see what is being worked on.
 
 ## Join In
 

@@ -2,8 +2,9 @@
 
 Masters (as supplied by Chris, 2026-10-08):
   logo.png         full logo: border collie herding layer-stack sheep + wordmark
-  app-icon.png     mascot sheep, used for the installer, exe and app icons
-  ribbon-icon.png  white sheep glyph on slate, used for the AutoCAD ribbon
+  app-icon.png     mascot sheep, used for the installer, exe, app and ribbon icons
+  ribbon-icon.png  white sheep glyph on slate; no longer used (a white glyph
+                   disappears on AutoCAD's light theme)
 
 Run from anywhere (needs Pillow): python scripts/generate-brand-assets.py
 Outputs are committed, so a normal build never runs this.
@@ -11,7 +12,7 @@ Outputs are committed, so a normal build never runs this.
 
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 BRAND = ROOT / "assets" / "brand"
@@ -36,56 +37,64 @@ def pad_to_square(img, margin_ratio, fill=(0, 0, 0, 0)):
     return canvas
 
 
-def app_icon_master(size=1024):
-    """Mascot sheep on a white rounded tile with a light border.
+def cut_out(img, holes=(), paper=248, band=3):
+    """The drawing with the white page around it made transparent.
 
-    The supplied art is a white tile on a white page, so the tile edge is
-    redrawn here: the border keeps it readable on dark taskbars and the
-    dark installer wizard as well as on light Explorer views.
+    Only white reachable from the image edges, or from a point in holes, is
+    removed, so white parts of the drawing (wool, eye) stay. Edge pixels are blends of ink and page:
+    each takes the colour of the darkest pixel nearby and an alpha for how
+    far it is from white, which avoids a white halo.
     """
-    src = Image.open(BRAND / "app-icon.png").convert("RGBA")
-    sheep = src.crop(content_bbox(src, threshold=235))
-    # The supplied art's own white is (253-254); make it pure white so it
-    # matches the redrawn tile instead of showing a faint box.
-    sheep = sheep.point(lambda v: 255 if v >= 250 else v)
+    rgb = img.convert("RGB")
+    w, h = rgb.size
+    mask = Image.new("L", (w + 2, h + 2), 255)
+    r, g, b = rgb.split()
+    darkest = ImageChops.darker(ImageChops.darker(r, g), b)
+    mask.paste(darkest.point(lambda v: 255 if v >= paper else 0), (1, 1))
+    for x, y in ((-1, -1), *holes):
+        ImageDraw.floodfill(mask, (x + 1, y + 1), 128)
+    page = mask.crop((1, 1, w + 1, h + 1)).point(lambda v: 255 if v == 128 else 0)
+    near = page.filter(ImageFilter.MaxFilter(2 * band + 1))
 
-    tile = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(tile)
-    inset = size * 0.02
-    radius = size * 0.2
-    draw.rounded_rectangle(
-        [inset, inset, size - inset - 1, size - inset - 1],
-        radius=radius,
-        fill=(255, 255, 255, 255),
-        outline=(196, 201, 209, 255),
-        width=max(2, int(size * 0.018)),
-    )
+    out = rgb.convert("RGBA")
+    src, dst = rgb.load(), out.load()
+    page_px, near_px = page.load(), near.load()
 
-    target = int(size * 0.78)
-    scale = target / max(sheep.size)
-    sheep = sheep.resize((int(sheep.width * scale), int(sheep.height * scale)), Image.LANCZOS)
-    tile.alpha_composite(sheep, ((size - sheep.width) // 2, (size - sheep.height) // 2))
-    return tile
+    def lum(c):
+        return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]
+
+    for y in range(h):
+        for x in range(w):
+            if not near_px[x, y]:
+                continue
+            ink = min(
+                (src[i, j]
+                 for j in range(max(0, y - band), min(h, y + band + 1))
+                 for i in range(max(0, x - band), min(w, x + band + 1))),
+                key=lum,
+            )
+            span = 255 - lum(ink)
+            alpha = (255 - lum(src[x, y])) / span if span > 4 else 0
+            if page_px[x, y] and alpha < 0.04:
+                alpha = 0
+            dst[x, y] = (*ink, max(0, min(255, round(alpha * 255))))
+    return out
 
 
-def ribbon_glyph_master():
-    """White sheep glyph on transparent, cut from the slate ribbon art.
+def app_icon_master():
+    """Mascot sheep on a transparent ground.
 
-    Same treatment as the old ribbon icon: white line art on transparent,
-    because AutoCAD's default ribbon is dark. The "Layer Herder" caption
-    under the glyph is dropped; AutoCAD draws the button label itself.
+    Its dark outline reads on light backgrounds and its white wool on dark
+    ones, so it also serves as the AutoCAD ribbon button in both themes.
     """
-    src = Image.open(BRAND / "ribbon-icon.png").convert("RGB")
-    bg = src.getpixel((5, 5))
-    bg_lum = 0.3 * bg[0] + 0.59 * bg[1] + 0.11 * bg[2]
-    glyph_area = src.crop((0, 0, src.width, int(src.height * 0.6)))
-
-    lum = glyph_area.convert("L")
-    alpha = lum.point(lambda v: max(0, min(255, round((v - bg_lum) / (255 - bg_lum) * 255))))
-    white = Image.new("RGBA", glyph_area.size, (255, 255, 255, 0))
-    white.putalpha(alpha)
-    glyph = white.crop(alpha.point(lambda v: 255 if v > 40 else 0).getbbox())
-    return pad_to_square(glyph, margin_ratio=0.04)
+    src = Image.open(BRAND / "app-icon.png").convert("RGB")
+    # Crop inside the faint tile edge the supplied art is drawn on.
+    left, top, right, bottom = content_bbox(src, threshold=235)
+    art = src.crop((left - 4, top - 4, right + 4, bottom + 4))
+    # The page showing between the legs is closed off by the drawing.
+    sheep = cut_out(art, holes=[(464, 644)])
+    sheep = sheep.crop(sheep.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox())
+    return pad_to_square(sheep, margin_ratio=0.02)
 
 
 def save_ico(master, path):
@@ -111,7 +120,6 @@ def sidebar(logo, width, height):
 
 def main():
     icon = app_icon_master()
-    glyph = ribbon_glyph_master()
     logo_src = Image.open(BRAND / "logo.png").convert("RGBA")
     logo = logo_src.crop(content_bbox(logo_src, threshold=235))
     # Same near-white cleanup as the app icon, so padding doesn't show a box.
@@ -120,8 +128,8 @@ def main():
 
     # AutoCAD ribbon button (embedded resources; file names are referenced
     # by RibbonSetup.cs and the csproj).
-    resized(glyph, (32, 32)).save(RIBBON / "ribbon32.png")
-    resized(glyph, (16, 16)).save(RIBBON / "ribbon16.png")
+    resized(icon, (32, 32)).save(RIBBON / "ribbon32.png")
+    resized(icon, (16, 16)).save(RIBBON / "ribbon16.png")
 
     # Installer: setup exe icon, uninstall entry icon, wizard images.
     save_ico(icon, INSTALLER / "LayerHerder.ico")

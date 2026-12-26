@@ -28,8 +28,7 @@ jobs:
       - name: Install Inno Setup
         run: choco install innosetup -y --no-progress
 
-      # AcadBridgeKit (private repo) is cloned here because there is no sibling checkout in CI.
-      # Needs a GitHub token with read access to yiannias/AcadBridgeKit; not configured yet.
+      # AcadBridgeKit (public repo) is cloned here because there is no sibling checkout in CI.
       - name: Fetch AcadBridgeKit
         shell: pwsh
         run: ./scripts/fetch-acadbridgekit.ps1

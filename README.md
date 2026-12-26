@@ -12,6 +12,8 @@ Type `HERD` in AutoCAD, choose **Layer Herder...** from the **Toolkit** menu, or
 
 ### 🌐 [Visit the project website](https://layerherd.com/) for screenshots, a full walkthrough, and the download link.
 
+Source code and releases are on [GitHub](https://github.com/yiannias/LayerHerder).
+
 This is a tool to read and map existing layers within an AutoCAD file to an established layer standard. 
 
 In other words a "layer translator" but one with a running memory of previous mapping efforts and enough logic to make suggestions.  For instance, if "TEXT" is favored as a designator instead of "TXT" it will suggest this even if the initial layer was not encountered before. I guess this is "pattern matching."
@@ -39,11 +41,11 @@ When signing is in place, only release binaries built from the tagged source in 
 ## Building from source
 
 `build.ps1` builds the Rust editor and the .NET plug-in. The .NET build compiles the C# source of
-[AcadBridgeKit](https://github.com/yiannias/AcadBridgeKit), a private repo pinned in `acadbridgekit.rev`.
+[AcadBridgeKit](https://github.com/yiannias/AcadBridgeKit), a public repo pinned in `acadbridgekit.rev`.
 If the SpatialStudio umbrella folder has a sibling `AcadBridgeKit` checkout, that copy is used. Otherwise
 `scripts\fetch-acadbridgekit.ps1` clones it into `external\AcadBridgeKit` at the pinned rev. The Rust
 crates fetch the same rev from GitHub, unless the umbrella's `.cargo/config.toml` points them at the
-sibling. Building outside the umbrella needs GitHub access to the private repo.
+sibling.
 
 ## Privacy
 

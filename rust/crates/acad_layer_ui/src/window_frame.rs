@@ -19,7 +19,11 @@ pub struct Asked {
 
 /// Draws the title row. Call it before anything else takes room in the window. The row's
 /// buttons minimize, maximize and close by themselves; closing asks the window as Windows does.
-pub fn title_row(ui: &mut egui::Ui, icon: Option<&egui::TextureHandle>) -> Asked {
+pub fn title_row(
+    ui: &mut egui::Ui,
+    icon: Option<&egui::TextureHandle>,
+    build_line: &str,
+) -> Asked {
     let bar = TitleBar {
         id_salt: "layer_herder",
         style: TitleBarStyle {
@@ -31,7 +35,7 @@ pub fn title_row(ui: &mut egui::Ui, icon: Option<&egui::TextureHandle>) -> Asked
         icon,
         title: "Layer Herder",
         unsaved: false,
-        secondary: "",
+        secondary: build_line,
         auto_hide: false,
         switches: None,
     };
@@ -156,7 +160,7 @@ mod tests {
         let mut asked = Asked::default();
         let mut below = 0.0;
         let mut output = ctx.run_ui(input, |ui| {
-            asked = title_row(ui, None);
+            asked = title_row(ui, None, "");
             below = ui.available_rect_before_wrap().top();
         });
         output.textures_delta.clear();

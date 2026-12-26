@@ -3,7 +3,7 @@
 
 #define MyAppName "Layer Herder"
 #define MyAppPublisher "CGY"
-#define MyAppURL "https://github.com/yiannias/LayerHerder"
+#define MyAppURL "https://layerherd.com"
 #define MyAppVersion GetEnv('MYAPPVERSION')
 ; schemaVersion of the bundled assets\layer_dictionary.json, read by
 ; build.ps1 (PowerShell has a real JSON parser; Pascal Script doesn't) --
@@ -344,6 +344,13 @@ begin
   Result := PrepareFolders(ExpandConstant('{app}'), ForceCleanUpgrade);
 end;
 
+procedure WebsiteLinkClick(Sender: TObject);
+var
+  ErrorCode: Integer;
+begin
+  ShellExec('open', '{#MyAppURL}', '', '', SW_SHOWNORMAL, ewNoWait, ErrorCode);
+end;
+
 procedure GitHubLinkClick(Sender: TObject);
 var
   ErrorCode: Integer;
@@ -363,6 +370,7 @@ var
   InfoPage: TWizardPage;
   CustomizationPage: TWizardPage;
   InfoLbl: TNewStaticText;
+  WebsiteLink: TNewStaticText;
   GitHubLink: TNewStaticText;
   EmailLink: TNewStaticText;
   AboutImg: TBitmapImage;
@@ -394,10 +402,22 @@ begin
   InfoLbl.Caption := 'Layer Herder analyzes DWG layers against a template and maps them to a master standard layer set.' + #13#10#13#10 +
     'Supports AutoCAD 2021 and newer (including verticals such as Civil 3D). AutoCAD 2020 and older are not supported.';
 
+  WebsiteLink := TNewStaticText.Create(InfoPage);
+  WebsiteLink.Parent := InfoPage.Surface;
+  WebsiteLink.Left := 0;
+  WebsiteLink.Top := InfoLbl.Top + InfoLbl.Height + ScaleY(16);
+  WebsiteLink.Width := InfoLbl.Width;
+  WebsiteLink.Height := 20;
+  WebsiteLink.Caption := 'Website: {#MyAppURL}';
+  WebsiteLink.Font.Color := clBlue;
+  WebsiteLink.Font.Style := [fsUnderline];
+  WebsiteLink.Cursor := crHand;
+  WebsiteLink.OnClick := @WebsiteLinkClick;
+
   GitHubLink := TNewStaticText.Create(InfoPage);
   GitHubLink.Parent := InfoPage.Surface;
   GitHubLink.Left := 0;
-  GitHubLink.Top := InfoLbl.Top + InfoLbl.Height + ScaleY(16);
+  GitHubLink.Top := WebsiteLink.Top + WebsiteLink.Height + ScaleY(4);
   GitHubLink.Width := InfoLbl.Width;
   GitHubLink.Height := 20;
   GitHubLink.Caption := 'GitHub: https://github.com/yiannias/LayerHerder';

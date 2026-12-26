@@ -21,6 +21,7 @@ use std::{
     time::Instant,
 };
 
+mod build_info;
 mod close_dialog;
 mod data;
 mod help;
@@ -175,6 +176,8 @@ struct LayerStandardizerApp {
     help: help::Help,
     /// The app icon on the title row.
     title_icon: Option<egui::TextureHandle>,
+    /// Branch, commit and build time, on the title row.
+    build_line: String,
     /// A text box had the focus in the last frame.
     typing: bool,
 }
@@ -247,6 +250,7 @@ impl LayerStandardizerApp {
             notice_visible: first_run_notice,
             help: help::Help::default(),
             title_icon: None,
+            build_line: build_info::current(),
             typing: false,
         }
     }
@@ -743,7 +747,7 @@ impl LayerStandardizerApp {
             };
             ui.ctx().load_texture("app_icon", image, smooth)
         });
-        let asked = window_frame::title_row(ui, Some(icon));
+        let asked = window_frame::title_row(ui, Some(icon), &self.build_line);
         if asked.help {
             self.help.open();
         }

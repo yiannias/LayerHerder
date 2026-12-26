@@ -20,7 +20,7 @@ Both are MIT-licensed, copyright Chris Yiannias.
 
 | Library | Used in | Repository |
 |---|---|---|
-| AcadBridgeKit | `AcLayerStandardizer.dll` and `acad_layer_ui.exe` | https://github.com/yiannias/AcadBridgeKit (private) |
+| AcadBridgeKit | `AcLayerStandardizer.dll` and `acad_layer_ui.exe` | https://github.com/yiannias/AcadBridgeKit |
 | SpatialUiKit | `acad_layer_ui.exe` | https://github.com/yiannias/SpatialUiKit |
 
 ## Rust crates (acad_layer_ui.exe)

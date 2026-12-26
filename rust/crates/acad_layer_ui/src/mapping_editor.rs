@@ -2913,7 +2913,7 @@ mod tests {
                 ..Default::default()
             };
             let mut output = ctx.run_ui(input, |ui| {
-                crate::window_frame::title_row(ui, None);
+                crate::window_frame::title_row(ui, None, "");
                 let ctx = ui.ctx().clone();
                 editor.show(
                     ui,
