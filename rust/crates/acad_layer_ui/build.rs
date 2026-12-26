@@ -42,7 +42,8 @@ fn stamp_build() {
     // A commit moves the branch's ref and a checkout moves HEAD; either must refresh the stamp.
     // Only paths that exist: Cargo reruns every time for one that does not.
     let branch_ref = git(&["symbolic-ref", "-q", "HEAD"]);
-    for name in ["HEAD", "packed-refs"]
+    // "refs" covers a packed branch ref, whose next commit writes a new loose file.
+    for name in ["HEAD", "packed-refs", "refs"]
         .into_iter()
         .chain(branch_ref.as_deref())
     {
