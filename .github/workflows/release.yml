@@ -1,12 +1,10 @@
-# Release build. Runs only on manual trigger or v* tag.
+# Release build. Runs only when started by hand.
 # Step 1 (now): unsigned build on GitHub-hosted Windows runner.
 # Step 2 (after SignPath approval): add the signing steps marked SIGNING.
 name: release
 
 on:
   workflow_dispatch:
-  push:
-    tags: ['v*']
 
 permissions:
   contents: read
