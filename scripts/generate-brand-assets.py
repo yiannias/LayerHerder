@@ -22,6 +22,7 @@ RUST_UI = ROOT / "rust" / "crates" / "acad_layer_ui" / "assets"
 DOCS = ROOT / "docs" / "assets"
 
 ICO_SIZES = [16, 24, 32, 48, 64, 128, 256]
+TITLE_ICON_COLOR = (236, 236, 236)
 
 
 def content_bbox(img, threshold=240):
@@ -97,6 +98,51 @@ def app_icon_master():
     return pad_to_square(sheep, margin_ratio=0.02)
 
 
+def title_icon_master(side=144):
+    """The title bar's own sheep: a bold light outline on nothing.
+
+    The mascot's thin lines vanish at 18 points on the dark bar, so this is
+    drawn again from it with only wool, head, ear and legs. Coordinates are on
+    a 36-unit grid (half a point each at 18 points).
+    """
+    scale = 32
+    size = 36 * scale
+
+    def ellipse(draw, cx, cy, rx, ry, fill=255):
+        box = (cx - rx, cy - ry, cx + rx, cy + ry)
+        draw.ellipse([v * scale for v in box], fill=fill)
+
+    # Wool: a scalloped outside around one smooth hollow.
+    alpha = Image.new("L", (size, size), 0)
+    draw = ImageDraw.Draw(alpha)
+    for cx, cy, r in ((6.5, 17.5, 5.5), (10, 10.5, 5.5), (18, 7.5, 6), (25, 11, 5.5), (24, 22, 5), (16.5, 24, 5), (9.5, 23, 5)):
+        ellipse(draw, cx, cy, r, r)
+    ellipse(draw, 16, 16.5, 11.5, 9, 255)
+    ellipse(draw, 16, 16.5, 8.5, 6.5, 0)
+    draw = ImageDraw.Draw(alpha)
+    # Legs, with round feet.
+    for top, foot in (((12, 25), (10, 33)), ((21, 25), (23, 33))):
+        draw.line([v * scale for v in (*top, *foot)], fill=255, width=4 * scale)
+        ellipse(draw, *foot, 2, 2)
+
+    def head(grow, fill):
+        ellipse(draw, 28, 17.5, 6 + grow, 8 + grow, fill)
+        # Ear, drooping back over the wool.
+        ear = Image.new("L", (size, size), 0)
+        ellipse(ImageDraw.Draw(ear), 22, 13, 5 + grow, 2.5 + grow)
+        ear = ear.rotate(28, center=(22 * scale, 13 * scale), resample=Image.BICUBIC)
+        alpha.paste(fill, (0, 0), ear)
+
+    # A clear ring first, so the solid head stands apart from the wool.
+    head(2, 0)
+    head(0, 255)
+    ellipse(draw, 29.5, 15.5, 2, 2, 0)
+
+    icon = Image.new("RGBA", (side, side), (*TITLE_ICON_COLOR, 0))
+    icon.putalpha(alpha.resize((side, side), Image.LANCZOS))
+    return icon
+
+
 def save_ico(master, path):
     master.save(path, format="ICO", sizes=[(s, s) for s in ICO_SIZES])
 
@@ -141,6 +187,10 @@ def main():
     RUST_UI.mkdir(parents=True, exist_ok=True)
     save_ico(icon, RUST_UI / "app_icon.ico")
     (RUST_UI / "app_icon_64.rgba").write_bytes(resized(icon, (64, 64)).tobytes())
+
+    # Rust UI: the title bar's outline sheep, scaled by the program to the
+    # exact pixels the screen needs.
+    (RUST_UI / "title_icon_144.rgba").write_bytes(title_icon_master().tobytes())
 
     # Docs site.
     resized(logo, (600, 600)).save(DOCS / "logo.png", optimize=True)

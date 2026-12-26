@@ -260,11 +260,7 @@ impl MappingEditor {
                                     );
                                 }
                                 ui.label(
-                                    RichText::new(format!(
-                                        "v{} · Build {}",
-                                        env!("CARGO_PKG_VERSION"),
-                                        env!("ACAD_LAYER_UI_BUILD_ID")
-                                    ))
+                                    RichText::new(concat!("v", env!("CARGO_PKG_VERSION")))
                                     .size(10.0)
                                     .color(Color32::from_rgb(135, 135, 135)),
                                 );

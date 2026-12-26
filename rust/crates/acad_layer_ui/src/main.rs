@@ -175,7 +175,7 @@ struct LayerStandardizerApp {
     notice_visible: bool,
     help: help::Help,
     /// The app icon on the title row.
-    title_icon: Option<egui::TextureHandle>,
+    title_icon: Option<(usize, egui::TextureHandle)>,
     /// Branch, commit and build time, on the title row.
     build_line: String,
     /// A text box had the focus in the last frame.
@@ -737,17 +737,15 @@ impl LayerStandardizerApp {
 
     /// The title bar, which the window draws itself.
     fn show_title_row(&mut self, ui: &mut egui::Ui, frame: &eframe::Frame) {
-        let icon = self.title_icon.get_or_insert_with(|| {
-            let icon = app_icon();
-            let size = [icon.width as usize, icon.height as usize];
-            let image = egui::ColorImage::from_rgba_unmultiplied(size, &icon.rgba);
-            let smooth = egui::TextureOptions {
-                mipmap_mode: Some(egui::TextureFilter::Linear),
-                ..egui::TextureOptions::LINEAR
-            };
-            ui.ctx().load_texture("app_icon", image, smooth)
-        });
-        let asked = window_frame::title_row(ui, Some(icon), &self.build_line);
+        // Made again when the window moves to a screen with another scale.
+        let side = window_frame::icon_pixels(ui.ctx().pixels_per_point());
+        if self.title_icon.as_ref().is_none_or(|(made, _)| *made != side) {
+            let image = window_frame::icon_image(side);
+            let options = egui::TextureOptions::LINEAR;
+            self.title_icon = Some((side, ui.ctx().load_texture("title_icon", image, options)));
+        }
+        let icon = self.title_icon.as_ref().map(|(_, icon)| icon);
+        let asked = window_frame::title_row(ui, icon, &self.build_line);
         if asked.help {
             self.help.open();
         }
@@ -1693,7 +1691,7 @@ fn native_window(frame: &eframe::Frame) -> Result<isize, String> {
     Ok(handle.hwnd.get())
 }
 
-/// Title-bar and taskbar icon. Raw 64x64 RGBA, generated with the other
+/// Taskbar icon; the title bar draws its own (window_frame). Raw 64x64 RGBA, generated with the other
 /// brand sizes by scripts/generate-brand-assets.py, so no image decoder is
 /// needed at runtime. The exe file's own icon is embedded by build.rs.
 fn app_icon() -> egui::IconData {

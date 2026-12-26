@@ -7,6 +7,48 @@ use spatial_ui_kit::window_edges::{WindowEdgeStyle, resize_edges};
 /// How high the title row is. Nothing else in the window may cover it.
 pub const TITLE_HEIGHT: f32 = 32.0;
 const BUTTON_WIDTH: f32 = 44.0;
+const ICON_SIZE: f32 = 18.0;
+
+/// The title bar's outline sheep, square RGBA, from scripts/generate-brand-assets.py.
+const ICON_MASTER: &[u8] = include_bytes!("../assets/title_icon_144.rgba");
+const ICON_MASTER_SIDE: usize = 144;
+
+/// How many screen pixels the title bar's icon covers on a side.
+pub fn icon_pixels(pixels_per_point: f32) -> usize {
+    ((ICON_SIZE * pixels_per_point).round() as usize).clamp(1, ICON_MASTER_SIDE)
+}
+
+/// The icon at exactly `side` pixels, so the screen never has to scale it. Each pixel is the
+/// average of the part of the master it covers. The master is one color, so only its alpha
+/// differs from pixel to pixel.
+pub fn icon_image(side: usize) -> egui::ColorImage {
+    let [red, green, blue] = [ICON_MASTER[0], ICON_MASTER[1], ICON_MASTER[2]];
+    let step = ICON_MASTER_SIDE as f32 / side as f32;
+    // How much of master pixel `at` lies under pixel `of`.
+    let cover = |at: usize, of: usize| {
+        let (from, to) = (of as f32 * step, (of + 1) as f32 * step);
+        (to.min(at as f32 + 1.0) - from.max(at as f32)).max(0.0)
+    };
+    let under = |of: usize| {
+        let end = (((of + 1) as f32 * step).ceil() as usize).min(ICON_MASTER_SIDE);
+        (of as f32 * step) as usize..end
+    };
+    let mut rgba = Vec::with_capacity(side * side * 4);
+    for y in 0..side {
+        for x in 0..side {
+            let mut alpha = 0.0;
+            for row in under(y) {
+                for column in under(x) {
+                    let value = ICON_MASTER[(row * ICON_MASTER_SIDE + column) * 4 + 3];
+                    alpha += f32::from(value) * cover(row, y) * cover(column, x);
+                }
+            }
+            let alpha = (alpha / (step * step)).round() as u8;
+            rgba.extend([red, green, blue, alpha]);
+        }
+    }
+    egui::ColorImage::from_rgba_unmultiplied([side, side], &rgba)
+}
 
 /// What was asked for on the title row.
 #[derive(Default)]
@@ -28,6 +70,7 @@ pub fn title_row(
         id_salt: "layer_herder",
         style: TitleBarStyle {
             height: TITLE_HEIGHT,
+            icon_size: ICON_SIZE,
             icon_gap_before: 6.0,
             button_width: BUTTON_WIDTH,
             ..Default::default()
@@ -243,6 +286,19 @@ mod tests {
         assert_eq!(click(at, right).0.window_menu, Some(at));
         assert_eq!(click(at_button(0.0), right).0.window_menu, None);
         assert_eq!(click(pos2(100.0, 200.0), right).0.window_menu, None);
+    }
+
+    #[test]
+    fn the_icon_is_made_at_the_screens_own_pixels() {
+        assert_eq!(ICON_MASTER.len(), ICON_MASTER_SIDE * ICON_MASTER_SIDE * 4);
+        for (scale, side) in [(1.0, 18), (1.5, 27), (2.0, 36)] {
+            assert_eq!(icon_pixels(scale), side);
+            let image = icon_image(side);
+            assert_eq!(image.size, [side, side]);
+            // Transparent around the sheep, solid in it.
+            assert_eq!(image.pixels[0].a(), 0);
+            assert!(image.pixels.iter().any(|pixel| pixel.a() == 255));
+        }
     }
 
     #[test]
