@@ -509,7 +509,7 @@ mod tests {
         assert_eq!(files.count(), PAGES.len(), "a page is missing in PAGES");
 
         let help = Help::default();
-        fn links(spans: &[Span]) -> impl Iterator<Item = &'static str> {
+        fn links(spans: &[Span]) -> impl Iterator<Item = &'static str> + '_ {
             spans.iter().filter_map(|span| match span {
                 Span::Link(_, id) => Some(*id),
                 _ => None,
