@@ -2298,6 +2298,7 @@ impl MappingEditor {
     /// Clears selection, highlight, an in-progress drag and the purge prompt, so a
     /// drawing switch does not carry them over to the next drawing.
     pub fn clear_selection(&mut self) {
+        self.menu_connection = None;
         self.selected_sources.clear();
         self.selected_target = None;
         self.dragging_source = None;

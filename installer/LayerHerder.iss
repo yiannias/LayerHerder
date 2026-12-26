@@ -416,6 +416,16 @@ begin
   Result := ExpandConstant('{userappdata}\AcLayerStandardizer\config.json');
 end;
 
+{ One character per byte, so positions match the file's on every code page. }
+function ByteString(const Raw: AnsiString): String;
+var
+  I: Integer;
+begin
+  SetLength(Result, Length(Raw));
+  for I := 1 to Length(Raw) do
+    Result[I] := Chr(Ord(Raw[I]));
+end;
+
 { Finds "Name": true|false in the text of config.json. ValueStart and ValueLen
   describe the word true or false. }
 function FindJsonBool(const Content, Name: String; var ValueStart, ValueLen: Integer): Boolean;
@@ -444,7 +454,7 @@ var
 begin
   Result := DefaultValue;
   if not LoadStringFromFile(ConfigPath, Raw) then Exit;
-  Content := String(Raw);
+  Content := ByteString(Raw);
   if FindJsonBool(Content, Name, Start, Len) then
     Result := Len = 4;
 end;
@@ -466,8 +476,7 @@ var
   Start, Len, Brace: Integer;
 begin
   if not LoadStringFromFile(ConfigPath, Raw) then Exit;
-  Content := String(Raw);
-  if Length(Content) <> Length(Raw) then Exit;
+  Content := ByteString(Raw);
   if FindJsonBool(Content, Name, Start, Len) then
     Updated := Copy(Raw, 1, Start - 1) + AnsiString(BoolToJson(Value)) +
       Copy(Raw, Start + Len, Length(Raw))
