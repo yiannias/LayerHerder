@@ -447,6 +447,8 @@ impl MappingEditor {
             };
         }
 
+        // Also clips hit tests, so a node panned under the title row cannot take its clicks.
+        ui.shrink_clip_rect(canvas_rect);
         let canvas_response = ui.allocate_rect(canvas_rect, Sense::click_and_drag());
         let painter = ui.painter_at(canvas_rect);
         painter.rect_filled(canvas_rect, 0.0, CANVAS);
