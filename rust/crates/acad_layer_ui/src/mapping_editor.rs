@@ -2560,7 +2560,8 @@ fn filter_field(ui: &mut egui::Ui, rect: Rect, query: &mut String, hint: &str, f
         rect.size(),
         egui::TextEdit::singleline(query)
             .hint_text(hint)
-            .font(FontId::proportional(font_px)),
+            .font(FontId::proportional(font_px))
+            .vertical_align(egui::Align::Center),
     );
 }
 
