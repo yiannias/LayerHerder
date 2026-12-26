@@ -5,6 +5,21 @@ namespace AcLayerStandardizer.Tests;
 
 public class LayerSafetyTests
 {
+    // AutoCAD's ObjectIdCollection(ids) reads ids[0] without looking at the length.
+    private static HashSet<int> LikeAutoCad(int[] ids) => new() { ids[0] };
+
+    [Fact]
+    public void AutoCad_is_not_asked_about_an_empty_list()
+    {
+        Assert.Empty(LayerSafety.AskAbout(System.Array.Empty<int>(), LikeAutoCad));
+    }
+
+    [Fact]
+    public void AutoCad_is_asked_when_there_is_something_to_ask()
+    {
+        Assert.Equal(new[] { 7 }, LayerSafety.AskAbout(new[] { 7, 8 }, LikeAutoCad));
+    }
+
     [Fact]
     public void A_layer_counted_empty_but_still_used_is_not_empty()
     {

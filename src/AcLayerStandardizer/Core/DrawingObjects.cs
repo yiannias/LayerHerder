@@ -42,10 +42,11 @@ internal static class DrawingObjects
     /// The layers AutoCAD itself says nothing references. It never includes the current
     /// layer, layer 0, or a layer with anything on it.
     /// </summary>
-    internal static HashSet<ObjectId> Unreferenced(Database db, IEnumerable<ObjectId> layerIds)
-    {
-        var ids = new ObjectIdCollection(layerIds.ToArray());
-        if (ids.Count > 0) db.Purge(ids);
-        return ids.Cast<ObjectId>().ToHashSet();
-    }
+    internal static HashSet<ObjectId> Unreferenced(Database db, IEnumerable<ObjectId> layerIds) =>
+        LayerSafety.AskAbout(layerIds, wanted =>
+        {
+            var ids = new ObjectIdCollection(wanted);
+            db.Purge(ids);
+            return ids.Cast<ObjectId>().ToHashSet();
+        });
 }

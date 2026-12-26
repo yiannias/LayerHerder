@@ -48,6 +48,7 @@ public static class MappingsCommand
         catch (System.Exception ex)
         {
             // The pipe server start, the drawing snapshot or the layer read failed.
+            IpcBridgeServer.Log($"Window start failed: {ex}");
             try { ed.WriteMessage($"\nThe Layer Herder window could not start ({ex.GetType().Name}: {ex.Message})."); }
             catch (System.Exception) { /* the command line is unavailable: nothing else to do */ }
         }

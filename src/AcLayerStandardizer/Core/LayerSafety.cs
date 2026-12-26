@@ -4,6 +4,16 @@ namespace AcLayerStandardizer.Core;
 public static class LayerSafety
 {
     /// <summary>
+    /// Puts a question about a list to AutoCAD only when the list has something on it:
+    /// new ObjectIdCollection(ids) throws IndexOutOfRangeException on an empty array.
+    /// </summary>
+    public static HashSet<T> AskAbout<T>(IEnumerable<T> items, Func<T[], HashSet<T>> ask)
+    {
+        var list = items.ToArray();
+        return list.Length == 0 ? new HashSet<T>() : ask(list);
+    }
+
+    /// <summary>
     /// A layer counts as empty only if our own count found nothing on it AND AutoCAD
     /// says nothing references it. Our count alone is never enough to erase.
     /// </summary>
