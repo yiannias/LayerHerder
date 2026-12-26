@@ -10,7 +10,7 @@ namespace AcLayerStandardizer;
 
 public class EntryPoint : IExtensionApplication
 {
-    private DispatcherTimer? _ribbonTimer;
+    private DispatcherTimer? _uiTimer;
 
     public void Initialize()
     {
@@ -23,17 +23,12 @@ public class EntryPoint : IExtensionApplication
             config.Save();
         }
 
-        if (config.InstallRibbon)
-        {
-            _ribbonTimer = new DispatcherTimer
-            {
-                Interval = TimeSpan.FromSeconds(1)
-            };
-            _ribbonTimer.Tick += OnRibbonTimer;
-            _ribbonTimer.Start();
-        }
+        SetupMenuAndRibbon(config);
 
-        LayerHerderHost.SetupMenu(config);
+        // Once more shortly after startup, so plug-ins that loaded in the meantime
+        // and this one settle into the shared menu and panel.
+        ScheduleMenuAndRibbon();
+        Application.SystemVariableChanged += OnSystemVariableChanged;
 
         try
         {
@@ -49,20 +44,42 @@ public class EntryPoint : IExtensionApplication
         System.Diagnostics.Debug.WriteLine("AcLayerStandardizer loaded.");
     }
 
-    private void OnRibbonTimer(object? sender, EventArgs e)
+    // False while the ribbon is not ready yet.
+    private static bool SetupMenuAndRibbon(PluginConfig config)
+    {
+        LayerHerderHost.SetupMenu(config);
+        return LayerHerderHost.SetupRibbon(config);
+    }
+
+    // Runs the setup after a short delay, and again until the ribbon is ready.
+    private void ScheduleMenuAndRibbon()
+    {
+        _uiTimer?.Stop();
+        _uiTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _uiTimer.Tick += OnUiTimer;
+        _uiTimer.Start();
+    }
+
+    private void OnUiTimer(object? sender, EventArgs e)
     {
         try
         {
-            var config = PluginConfig.Load();
-            if (LayerHerderHost.SetupRibbon(config))
+            if (SetupMenuAndRibbon(PluginConfig.Load()))
             {
-                _ribbonTimer?.Stop();
-                _ribbonTimer = null;
+                _uiTimer?.Stop();
+                _uiTimer = null;
             }
         }
         catch
         {
         }
+    }
+
+    // A workspace switch rebuilds the menu bar and the ribbon.
+    private void OnSystemVariableChanged(object sender, SystemVariableChangedEventArgs e)
+    {
+        if (string.Equals(e.Name, "WSCURRENT", StringComparison.OrdinalIgnoreCase))
+            ScheduleMenuAndRibbon();
     }
 
     public void Terminate()
@@ -74,7 +91,10 @@ public class EntryPoint : IExtensionApplication
         }
         catch { }
 
-        _ribbonTimer?.Stop();
-        _ribbonTimer = null;
+        try { Application.SystemVariableChanged -= OnSystemVariableChanged; }
+        catch { }
+
+        _uiTimer?.Stop();
+        _uiTimer = null;
     }
 }

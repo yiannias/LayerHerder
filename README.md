@@ -8,7 +8,7 @@
 
 Free, offline AutoCAD plug-in that herds drawing layers into your standard. Windows. Formerly ACAD Layer Standardizer.
 
-Type `HERD` in AutoCAD, or use the Layer Herder button on the Add-ins ribbon tab.
+Type `HERD` in AutoCAD, choose **Layer Herder...** from the **Toolkit** menu, or click **Layer Herder** in the **Toolkit** panel on the Add-ins ribbon tab. Other plug-ins built on the same kit share that menu and panel.
 
 ### 🌐 [Visit the project website](https://layerherd.com/) for screenshots, a full walkthrough, and the download link.
 

@@ -9,14 +9,22 @@ namespace AcLayerStandardizer.Core;
 // Install once, before the kit's tracker or pipe server starts.
 internal static class LayerHerderHost
 {
-    // The Add-ins ribbon panel and button, with Layer Herder's names and icons.
+    // The "Toolkit" menu and Add-ins panel are shared with the other plug-ins that
+    // use AcadBridgeKit. The titles and order must match theirs.
+    private const string SharedTitle = "Toolkit";
+    private const int SharedOrderNumber = 100;
+    private const string CommandName = "HERD";
+
+    // Layer Herder's button in the shared Add-ins ribbon panel. False asks the
+    // caller to try again once the ribbon is ready.
     public static bool SetupRibbon(PluginConfig config)
     {
         if (!config.InstallRibbon) return true;
-        return RibbonSetup.Setup(new RibbonOptions
+        return SharedPanel.Setup(new SharedPanelOptions
         {
-            PanelTitle = "Layer Herder",
-            ButtonName = "Layer Herder",
+            PanelTitle = SharedTitle,
+            Order = SharedOrderNumber,
+            ButtonName = CommandName,
             ButtonText = "Layer\nHerder",
             ToolTip = "Open Layer Herder",
             CommandHandler = new LsrCommandHandler(),
@@ -26,14 +34,18 @@ internal static class LayerHerderHost
         });
     }
 
-    // The top-level menu item. Also takes off the menu an older release added.
+    // Layer Herder's item in the shared menu (or takes it out). Either way, takes
+    // off the menus that older releases added.
     public static bool SetupMenu(PluginConfig config) =>
-        MenuSetup.Setup(new MenuOptions
+        SharedMenu.Setup(new SharedMenuOptions
         {
-            MenuTitle = "Layer Herder",
-            LegacyMenuTitle = "Layer Standardizer",
+            MenuTitle = SharedTitle,
+            FallbackMenuTitle = "Toolkit Plug-ins",
+            LegacyMenuTitles = new[] { "Layer Herder", "Layer Standardizer" },
+            LegacyCommandNames = new[] { "LSR" },
             ItemLabel = "Layer Herder...",
-            CommandName = "HERD",
+            CommandName = CommandName,
+            Order = SharedOrderNumber,
         }, config.InstallMenu);
 
     public static void Install()

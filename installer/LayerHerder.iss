@@ -363,7 +363,7 @@ end;
   %APPDATA%\AcLayerStandardizer folder, which still holds the user's
   config, layer mapping memory and dictionary (Layer Herder reads it from
   there). The old "Layer Standardizer" AutoCAD menu is removed by the plug-in
-  itself on its first load (MenuSetup.cs). Returns an error message when the
+  itself on its first load (SharedMenu.cs). Returns an error message when the
   old bundle can't be deleted. }
 function RemoveLegacyStandardizer(): String;
 var
@@ -582,7 +582,7 @@ begin
   RibbonCheck.Top := 8;
   RibbonCheck.Width := 350;
   RibbonCheck.Height := 20;
-  RibbonCheck.Caption := 'Install ribbon button (Add-ins tab)';
+  RibbonCheck.Caption := 'Install ribbon button (Toolkit panel, Add-ins tab)';
   RibbonCheck.Checked := True;
 
   MenuCheck := TNewCheckBox.Create(CustomizationPage);
@@ -591,7 +591,7 @@ begin
   MenuCheck.Top := 36;
   MenuCheck.Width := 350;
   MenuCheck.Height := 20;
-  MenuCheck.Caption := 'Install menu item (Layer Herder menu)';
+  MenuCheck.Caption := 'Install menu item (Toolkit menu)';
   MenuCheck.Checked := True;
 
   { An existing install keeps what was chosen before. }
