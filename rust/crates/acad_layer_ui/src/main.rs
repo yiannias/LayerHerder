@@ -198,7 +198,7 @@ impl LayerStandardizerApp {
             status_message: if owner_hwnd.is_some() {
                 "Connecting to AutoCAD…".to_string()
             } else {
-                "Ready. Connect AutoCAD or paste/import layers to standardize.".to_string()
+                "Ready. Connect AutoCAD to load layers.".to_string()
             },
             owner_hwnd,
             owner_attached: false,

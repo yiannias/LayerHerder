@@ -7,7 +7,7 @@ namespace AcLayerStandardizer.Commands;
 
 public static class MappingsCommand
 {
-    // The single handler for every entry point (ribbon/menu send LSR).
+    // The single handler for every entry point (ribbon/menu send HERD).
     [CommandMethod("LSTDR")]
     [CommandMethod("HERD", CommandFlags.Modal)]
     [CommandMethod("ACLAYERSTD", "STD_Mappings", CommandFlags.Modal)]
@@ -48,7 +48,7 @@ public static class MappingsCommand
         catch (System.Exception ex)
         {
             // The pipe server start, the drawing snapshot or the layer read failed.
-            try { ed.WriteMessage($"\nThe Layer Standardizer window could not start ({ex.GetType().Name}: {ex.Message})."); }
+            try { ed.WriteMessage($"\nThe Layer Herder window could not start ({ex.GetType().Name}: {ex.Message})."); }
             catch (System.Exception) { /* the command line is unavailable: nothing else to do */ }
         }
     }

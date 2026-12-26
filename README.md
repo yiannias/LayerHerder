@@ -30,11 +30,11 @@ In other words a "layer translator" but one with a running memory of previous ma
 
 ## Code signing policy
 
-Free code signing provided by SignPath.io, certificate by SignPath Foundation.
+Layer Herder is not code-signed yet. Releases are unsigned, so Windows SmartScreen may warn when you run the installer. I plan to reapply to SignPath Foundation for free code signing once the project has more public visibility. See the [code signing policy](https://layerherd.com/code-signing-policy.html).
 
 Team roles: Author and approver: Chris Yiannias (GitHub: yiannias). Reviewer: none (single maintainer).
 
-Only release binaries built from the tagged source in this repository are signed. Each signing request is approved by the maintainer before the certificate is applied.
+When signing is in place, only release binaries built from the tagged source in this repository will be signed, and the maintainer will approve each signing request.
 
 ## Building from source
 

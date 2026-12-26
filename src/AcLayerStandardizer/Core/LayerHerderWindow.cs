@@ -4,8 +4,8 @@ namespace AcLayerStandardizer.Core;
 // arguments, so the kit stays free of product wording.
 public static class LayerHerderWindow
 {
-    // The window's name in launch-failure messages. Kept as it has always read.
-    public const string WindowName = "Layer Standardizer";
+    // The window's name in launch-failure messages.
+    public const string WindowName = "Layer Herder";
 
     // The Rust window's program file, as shipped beside each era's DLL.
     public const string ProgramFile = "acad_layer_ui.exe";

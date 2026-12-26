@@ -81,6 +81,10 @@ if (-not $PackageOnly)
         dotnet test $TestProject
         if ($LASTEXITCODE -ne 0) { exit 1 }
     }
+
+    Write-Host ">> Running Rust tests..." -ForegroundColor Yellow
+    cargo test --manifest-path (Join-Path $SolutionRoot "rust\Cargo.toml")
+    if ($LASTEXITCODE -ne 0) { exit 1 }
 }
 
 # Build installer (on by default, every build, so the installer never drifts

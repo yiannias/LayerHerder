@@ -60,11 +60,6 @@ Source: "..\rust\target\release\acad_layer_ui.exe"; DestDir: "{app}\Contents\R25
 Source: "..\rust\target\release\acad_layer_ui.exe"; DestDir: "{app}\Contents\R26"; Flags: ignoreversion
 Source: "..\dist\PackageContents.xml"; DestDir: "{app}"; Flags: ignoreversion
 Source: "assets\LayerHerder.ico"; DestDir: "{app}"; Flags: ignoreversion
-; config.json: plain app settings (paths, thresholds, checkbox state), not a
-; versioned content schema -- PluginConfig.Load() already tolerates missing
-; fields via C# property defaults on deserialize, so there's nothing here
-; that a silent "keep the user's file" ever loses. onlyifdoesntexist stays.
-Source: "assets\config.json"; DestDir: "{userappdata}\AcLayerStandardizer"; Flags: ignoreversion onlyifdoesntexist
 ; layer_dictionary.json IS a user-editable, user-tunable content schema (see
 ; the file's own "description" field) -- onlyifdoesntexist used to mean an
 ; installed copy was NEVER updated, which is exactly how the 2026-07-11
@@ -75,7 +70,6 @@ Source: "assets\config.json"; DestDir: "{userappdata}\AcLayerStandardizer"; Flag
 ; get asked (and only overwritten, after a .bak backup) when the bundled
 ; copy is actually newer than what's on disk.
 Source: "assets\layer_dictionary.json"; DestDir: "{userappdata}\AcLayerStandardizer"; Flags: ignoreversion; Check: ShouldInstallDictionary
-Source: "assets\LayerHerder.cuix"; DestDir: "{userappdata}\AcLayerStandardizer"; Flags: ignoreversion
 
 [Dirs]
 Name: "{userappdata}\AcLayerStandardizer"; Flags: uninsalwaysuninstall
@@ -417,6 +411,76 @@ begin
   ShellExec('open', 'mailto:info@layerherd.com', '', '', SW_SHOWNORMAL, ewNoWait, ErrorCode);
 end;
 
+function ConfigPath(): String;
+begin
+  Result := ExpandConstant('{userappdata}\AcLayerStandardizer\config.json');
+end;
+
+{ Finds "Name": true|false in the text of config.json. ValueStart and ValueLen
+  describe the word true or false. }
+function FindJsonBool(const Content, Name: String; var ValueStart, ValueLen: Integer): Boolean;
+var
+  P: Integer;
+begin
+  Result := False;
+  P := Pos('"' + Name + '"', Content);
+  if P = 0 then Exit;
+  P := P + Length(Name) + 2;
+  while (P <= Length(Content)) and ((Content[P] = ' ') or (Content[P] = ':') or
+        (Content[P] = #9) or (Content[P] = #13) or (Content[P] = #10)) do
+    P := P + 1;
+  ValueStart := P;
+  if Copy(Content, P, 4) = 'true' then ValueLen := 4
+  else if Copy(Content, P, 5) = 'false' then ValueLen := 5
+  else Exit;
+  Result := True;
+end;
+
+function ConfigBool(const Name: String; DefaultValue: Boolean): Boolean;
+var
+  Raw: AnsiString;
+  Content: String;
+  Start, Len: Integer;
+begin
+  Result := DefaultValue;
+  if not LoadStringFromFile(ConfigPath, Raw) then Exit;
+  Content := String(Raw);
+  if FindJsonBool(Content, Name, Start, Len) then
+    Result := Len = 4;
+end;
+
+function BoolToJson(Value: Boolean): String;
+begin
+  if Value then
+    Result := 'true'
+  else
+    Result := 'false';
+end;
+
+{ Sets one true/false setting and leaves the rest of the file byte for byte.
+  Working on the AnsiString keeps non-ASCII paths intact. }
+procedure SetConfigBool(const Name: String; Value: Boolean);
+var
+  Raw, Updated: AnsiString;
+  Content: String;
+  Start, Len, Brace: Integer;
+begin
+  if not LoadStringFromFile(ConfigPath, Raw) then Exit;
+  Content := String(Raw);
+  if Length(Content) <> Length(Raw) then Exit;
+  if FindJsonBool(Content, Name, Start, Len) then
+    Updated := Copy(Raw, 1, Start - 1) + AnsiString(BoolToJson(Value)) +
+      Copy(Raw, Start + Len, Length(Raw))
+  else
+  begin
+    Brace := Pos('{', Content);
+    if Brace = 0 then Exit;
+    Updated := Copy(Raw, 1, Brace) + AnsiString(#13#10 + '  "' + Name + '": ' +
+      BoolToJson(Value) + ',') + Copy(Raw, Brace + 1, Length(Raw));
+  end;
+  SaveStringToFile(ConfigPath, Updated, False);
+end;
+
 procedure InitializeWizard;
 var
   InfoPage: TWizardPage;
@@ -518,8 +582,14 @@ begin
   MenuCheck.Top := 36;
   MenuCheck.Width := 350;
   MenuCheck.Height := 20;
-  MenuCheck.Caption := 'Install menu item (Custom Apps > Layer Herder)';
+  MenuCheck.Caption := 'Install menu item (Layer Herder menu)';
   MenuCheck.Checked := True;
+
+  { An existing install keeps what was chosen before. }
+  RibbonCheck.Checked := ConfigBool('InstallRibbon', True);
+  MenuCheck.Checked := ConfigBool('InstallMenu', True);
+  InstallRibbon := RibbonCheck.Checked;
+  InstallMenu := MenuCheck.Checked;
 
   WizardForm.BringToFront;
   ForceWindowToFront(WizardForm.Handle);
@@ -533,14 +603,6 @@ begin
     InstallRibbon := RibbonCheck.Checked;
     InstallMenu := MenuCheck.Checked;
   end;
-end;
-
-function BoolToJson(Value: Boolean): String;
-begin
-  if Value then
-    Result := 'true'
-  else
-    Result := 'false';
 end;
 
 { Scans every AutoCAD profile in the registry for settings that silently
@@ -584,27 +646,29 @@ begin
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
-var
-  ConfigFile: String;
-  ConfigContent: String;
 begin
   if CurStep = ssPostInstall then
   begin
     WarnIfAutoloadDisabled;
-    ConfigFile := ExpandConstant('{userappdata}\AcLayerStandardizer\config.json');
-    { Only scaffold config.json on first install. On upgrade, leave the
-      user's existing TemplateDwgPath/MemoryFilePath/etc. alone rather than
-      clobbering them back to empty strings every time. }
-    if not FileExists(ConfigFile) then
+    { A first install writes the file; an existing one only gets the two
+      choices updated, so the user's paths and settings stay. }
+    if not FileExists(ConfigPath) then
     begin
-      ConfigContent := '{' + #13#10;
-      ConfigContent := ConfigContent + '  "TemplateDwgPath": "",' + #13#10;
-      ConfigContent := ConfigContent + '  "MemoryFilePath": "",' + #13#10;
-      ConfigContent := ConfigContent + '  "InstallRibbon": ' + BoolToJson(InstallRibbon) + ',' + #13#10;
-      ConfigContent := ConfigContent + '  "InstallMenu": ' + BoolToJson(InstallMenu) + #13#10;
-      ConfigContent := ConfigContent + '}';
-      SaveStringToFile(ConfigFile, ConfigContent, False);
+      ForceDirectories(ExtractFileDir(ConfigPath));
+      SaveStringToFile(ConfigPath, '{' + #13#10 +
+        '  "TemplateDwgPath": "",' + #13#10 +
+        '  "MemoryFilePath": "",' + #13#10 +
+        '  "InstallRibbon": ' + BoolToJson(InstallRibbon) + ',' + #13#10 +
+        '  "InstallMenu": ' + BoolToJson(InstallMenu) + #13#10 +
+        '}', False);
+    end
+    else
+    begin
+      SetConfigBool('InstallRibbon', InstallRibbon);
+      SetConfigBool('InstallMenu', InstallMenu);
     end;
+    { A placeholder file that earlier releases installed. }
+    DeleteFile(ExpandConstant('{userappdata}\AcLayerStandardizer\LayerHerder.cuix'));
   end;
 end;
 
@@ -647,6 +711,10 @@ begin
         mbConfirmation, MB_YESNO) = IDYES then
         DeleteFile(UiPrefsFile);
     end;
+
+    { The window's own layout state, beside the preferences; nothing to ask. }
+    DeleteFile(LocalDir + '\rust_ui_state.ron');
+    RemoveDir(LocalDir);
 
     CuiFile := ConfigDir + '\LayerHerder.cuix';
     if FileExists(CuiFile) then
