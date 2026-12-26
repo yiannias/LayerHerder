@@ -8,7 +8,7 @@ Layer Herder is an AutoCAD plug-in that matches the layers in your drawings to y
 
 ### Free and Open Source
 
-Layer Herder is totally free and open source, under the MIT License, copyright Chris Yiannias. You may use it, copy it, change it, and share it, including at work, as long as the copyright and license notice stay with it. It comes with no warranty.
+Layer Herder is free and open source, under the MIT License, copyright Chris Yiannias. You may use it, copy it, change it, and share it, including at work, as long as the copyright and license notice stay with it. It comes with no warranty.
 
 It is built with a shared library of ours, AcadBridgeKit, whose repository is private. That means not all of the code needed to build Layer Herder is public.
 

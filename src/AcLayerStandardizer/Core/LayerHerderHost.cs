@@ -34,9 +34,9 @@ internal static class LayerHerderHost
         });
     }
 
-    // Layer Herder's item in the shared menu (or takes it out). Either way, takes
-    // off the menus that older releases added.
-    public static bool SetupMenu(PluginConfig config) =>
+    // Layer Herder's item in the shared menu. Also takes off the menus that older
+    // releases added.
+    public static bool SetupMenu() =>
         SharedMenu.Setup(new SharedMenuOptions
         {
             MenuTitle = SharedTitle,
@@ -46,7 +46,7 @@ internal static class LayerHerderHost
             ItemLabel = "Layer Herder...",
             CommandName = CommandName,
             Order = SharedOrderNumber,
-        }, config.InstallMenu);
+        }, install: true);
 
     public static void Install()
     {

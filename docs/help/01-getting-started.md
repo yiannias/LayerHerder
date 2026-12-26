@@ -16,7 +16,7 @@ Open a drawing in AutoCAD, then do one of these:
 - Click **Layer Herder** in the **Toolkit** panel on the Add-ins ribbon tab.
 - Choose **Layer Herder...** from the **Toolkit** menu.
 
-The ribbon button and the menu are there only if you chose them when you installed. Other plug-ins can share the **Toolkit** menu and panel. If another add-in already has a menu named Toolkit, look for **Toolkit Plug-ins** instead. If the window is already open, it comes to the front.
+The menu item is always there. The ribbon button is there only if you chose it when you installed. Other plug-ins can share the **Toolkit** menu and panel. If another add-in already has a menu named Toolkit, look for **Toolkit Plug-ins** instead. If the window is already open, it comes to the front.
 
 ## Your First Drawing
 

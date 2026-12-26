@@ -25,6 +25,20 @@ public class InstallerScriptTests
         }
     }
 
+    // The behavior of the rules themselves is tested by tests\installer\run.ps1.
+    [Fact]
+    public void Installer_offers_no_choice_about_the_menu()
+    {
+        var root = FindRepoRoot();
+        var script = File.ReadAllText(Path.Combine(root, "installer", "LayerHerder.iss"));
+        var rules = File.ReadAllText(Path.Combine(root, "installer", "LayerHerderSetup.iss"));
+
+        Assert.DoesNotContain("MenuCheck", script);
+        Assert.DoesNotContain("InstallMenu", script);
+        Assert.Contains("WriteSetupConfig(InstallRibbon);", script);
+        Assert.Contains("SetConfigBool('InstallMenu', True);", rules);
+    }
+
     // The quoted path after "Source:".
     private static string SourceOf(string line)
     {

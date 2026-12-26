@@ -25,7 +25,7 @@ public class EntryPoint : IExtensionApplication
             config.Save();
         }
 
-        LayerHerderHost.SetupMenu(config);
+        LayerHerderHost.SetupMenu();
         LayerHerderHost.SetupRibbon(config);
 
         // Once more shortly after startup, so plug-ins that loaded in the meantime
@@ -65,7 +65,7 @@ public class EntryPoint : IExtensionApplication
         try
         {
             var config = PluginConfig.Load();
-            if (!_menuSettled) _menuSettled = LayerHerderHost.SetupMenu(config);
+            if (!_menuSettled) _menuSettled = LayerHerderHost.SetupMenu();
             if (!_ribbonSettled) _ribbonSettled = LayerHerderHost.SetupRibbon(config);
             if (_menuSettled && _ribbonSettled)
             {

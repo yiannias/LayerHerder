@@ -30,6 +30,9 @@ DefaultGroupName={#MyAppName}
 ; rename needs the new ones; RemoveLegacyStandardizer deletes the old ones.
 UsePreviousAppDir=no
 UsePreviousGroup=no
+; AutoCAD loads the plug-in only from this folder. Anywhere else would leave
+; an older copy, and its old menu, as the one that runs.
+DisableDirPage=yes
 OutputDir=..\dist
 OutputBaseFilename=LayerHerder_{#StringChange(MyAppVersion, "/", "-")}
 SetupIconFile=assets\LayerHerder.ico
@@ -82,6 +85,35 @@ Root: HKLM; Subkey: "Software\LayerHerder"; ValueType: string; ValueName: "Versi
 Root: HKLM; Subkey: "Software\LayerHerder"; ValueType: string; ValueName: "InstallPath"; ValueData: "{app}"; Flags: uninsdeletekey
 
 [Code]
+// Where setup reads and writes. tests\installer defines its own versions of
+// these, pointing at a temporary folder, and includes the same rules.
+function UserDataDir(): String;
+begin
+  Result := ExpandConstant('{userappdata}');
+end;
+
+function ProgramsDir(): String;
+begin
+  Result := ExpandConstant('{commonpf64}');
+end;
+
+function StartMenuDir(): String;
+begin
+  Result := ExpandConstant('{commonprograms}');
+end;
+
+function ReadMachineString(const Key, Name: String; var Value: String): Boolean;
+begin
+  Result := RegQueryStringValue(HKLM, Key, Name, Value);
+end;
+
+procedure DeleteMachineKey(const Key: String);
+begin
+  RegDeleteKeyIncludingSubkeys(HKLM, Key);
+end;
+
+#include "LayerHerderSetup.iss"
+
 // PrivilegesRequired=admin means every launch goes through UAC elevation,
 // and Windows frequently leaves an elevated process's window behind
 // whatever already had focus instead of bringing it forward -- a known
@@ -193,16 +225,14 @@ end;
 
 var
   InstallRibbon: Boolean;
-  InstallMenu: Boolean;
   CustomizationPageID: Integer;
   InfoPageID: Integer;
   RibbonCheck: TNewCheckBox;
-  MenuCheck: TNewCheckBox;
   ForceCleanUpgrade: Boolean;
 
 { Shows a 4-button choice when an existing installation is detected.
-  Returns mrYes (Update), mrNo (Upgrade), mrCancel (Uninstall), or
-  mrAbort (cancel setup entirely / dialog closed). }
+  Returns mrYes (Update), mrNo (Upgrade), mrIgnore (Uninstall), mrAbort
+  (Cancel), or mrCancel (the dialog's close button). }
 function ShowUpdateChoiceDialog(const CurrentVersion: String; IsLegacy: Boolean): Integer;
 var
   Form: TSetupForm;
@@ -269,7 +299,7 @@ begin
     BtnUninstall.Height := ButtonHeight;
     BtnUninstall.Left := BtnUpgrade.Left + ButtonWidth + Gap;
     BtnUninstall.Top := ButtonTop;
-    BtnUninstall.ModalResult := mrCancel;
+    BtnUninstall.ModalResult := mrIgnore;
 
     BtnCancel := TNewButton.Create(Form);
     BtnCancel.Parent := Form;
@@ -293,32 +323,11 @@ begin
   end;
 end;
 
-{ Finds an existing install: Layer Herder's own key (written by [Registry])
-  first, then Software\AcLayerStandardizer, written by the ACAD Layer
-  Standardizer releases. Keys are inlined literals, not consts: Inno's Pascal
-  Script parser rejected a multi-entry const block before. }
-function FindExistingInstall(var Version, InstallPath: String; var IsLegacy: Boolean): Boolean;
-begin
-  IsLegacy := False;
-  Result := RegQueryStringValue(HKLM, 'Software\LayerHerder', 'Version', Version);
-  if Result then
-    RegQueryStringValue(HKLM, 'Software\LayerHerder', 'InstallPath', InstallPath)
-  else
-  begin
-    Result := RegQueryStringValue(HKLM, 'Software\AcLayerStandardizer', 'Version', Version);
-    if Result then
-    begin
-      IsLegacy := True;
-      RegQueryStringValue(HKLM, 'Software\AcLayerStandardizer', 'InstallPath', InstallPath);
-    end;
-  end;
-end;
-
 function InitializeSetup(): Boolean;
 var
-  ExistingVersion, InstallPath, UninstallExe: String;
+  ExistingVersion, InstallPath: String;
   IsLegacy: Boolean;
-  Choice, ResultCode: Integer;
+  Choice: Integer;
 begin
   Result := True;
   ForceCleanUpgrade := False;
@@ -326,75 +335,13 @@ begin
   if FindExistingInstall(ExistingVersion, InstallPath, IsLegacy) then
   begin
     Choice := ShowUpdateChoiceDialog(ExistingVersion, IsLegacy);
-    case Choice of
-      mrYes:
-        { Update: proceed with normal install, existing config/memory files
-          are left alone (config.json is only scaffolded if missing). };
-      mrNo:
-        begin
-          { Upgrade: same as Update, but force a clean copy of the plugin
-            binaries first (see PrepareToInstall). User config/memory in the
-            AppData config folder is untouched either way. }
-          ForceCleanUpgrade := True;
-        end;
-      mrCancel:
-        begin
-          { Uninstall: hand off to the existing uninstaller, then abort this
-            setup run entirely. }
-          if InstallPath <> '' then
-          begin
-            UninstallExe := InstallPath + '\unins000.exe';
-            if FileExists(UninstallExe) then
-              Exec(UninstallExe, '', '', SW_SHOWNORMAL, ewWaitUntilTerminated, ResultCode);
-          end;
-          Result := False;
-        end;
-    else
-      { Cancel button or dialog closed: abort setup without changing anything. }
-      Result := False;
-    end;
+    Result := ApplyUpdateChoice(Choice, InstallPath, ForceCleanUpgrade);
   end;
-end;
-
-{ Removes what the ACAD Layer Standardizer releases installed. Runs on every
-  install, not only Upgrade: its bundle folder in particular must go, or
-  AutoCAD's Autoloader loads both bundles and registers every command twice.
-  Each step is a no-op when the piece is already gone. Kept on purpose: the
-  %APPDATA%\AcLayerStandardizer folder, which still holds the user's
-  config, layer mapping memory and dictionary (Layer Herder reads it from
-  there). The old "Layer Standardizer" AutoCAD menu is removed by the plug-in
-  itself on its first load (SharedMenu.cs). Returns an error message when the
-  old bundle can't be deleted. }
-function RemoveLegacyStandardizer(): String;
-var
-  LegacyBundle: String;
-begin
-  Result := '';
-
-  LegacyBundle := ExpandConstant('{commonpf64}\Autodesk\ApplicationPlugins\AcLayerStandardizer.bundle');
-  if DirExists(LegacyBundle) then
-  begin
-    DelTree(LegacyBundle, True, True, True);
-    if DirExists(LegacyBundle) then
-    begin
-      Result := 'The old ACAD Layer Standardizer files could not be removed from' + #13#10 +
-        LegacyBundle + #13#10#13#10 +
-        'Close AutoCAD and run setup again.';
-      Exit;
-    end;
-  end;
-
-  DelTree(ExpandConstant('{commonprograms}\ACAD Layer Standardizer'), True, True, True);
-  DeleteFile(ExpandConstant('{userappdata}\AcLayerStandardizer\LayerStandardizer.cuix'));
-  RegDeleteKeyIncludingSubkeys(HKLM, 'Software\AcLayerStandardizer');
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
-  Result := RemoveLegacyStandardizer();
-  if Result <> '' then Exit;
-  if ForceCleanUpgrade then
-    DelTree(ExpandConstant('{app}\Contents'), True, True, True);
+  Result := PrepareFolders(ExpandConstant('{app}'), ForceCleanUpgrade);
 end;
 
 procedure GitHubLinkClick(Sender: TObject);
@@ -411,85 +358,6 @@ begin
   ShellExec('open', 'mailto:info@layerherd.com', '', '', SW_SHOWNORMAL, ewNoWait, ErrorCode);
 end;
 
-function ConfigPath(): String;
-begin
-  Result := ExpandConstant('{userappdata}\AcLayerStandardizer\config.json');
-end;
-
-{ One character per byte, so positions match the file's on every code page. }
-function ByteString(const Raw: AnsiString): String;
-var
-  I: Integer;
-begin
-  SetLength(Result, Length(Raw));
-  for I := 1 to Length(Raw) do
-    Result[I] := Chr(Ord(Raw[I]));
-end;
-
-{ Finds "Name": true|false in the text of config.json. ValueStart and ValueLen
-  describe the word true or false. }
-function FindJsonBool(const Content, Name: String; var ValueStart, ValueLen: Integer): Boolean;
-var
-  P: Integer;
-begin
-  Result := False;
-  P := Pos('"' + Name + '"', Content);
-  if P = 0 then Exit;
-  P := P + Length(Name) + 2;
-  while (P <= Length(Content)) and ((Content[P] = ' ') or (Content[P] = ':') or
-        (Content[P] = #9) or (Content[P] = #13) or (Content[P] = #10)) do
-    P := P + 1;
-  ValueStart := P;
-  if Copy(Content, P, 4) = 'true' then ValueLen := 4
-  else if Copy(Content, P, 5) = 'false' then ValueLen := 5
-  else Exit;
-  Result := True;
-end;
-
-function ConfigBool(const Name: String; DefaultValue: Boolean): Boolean;
-var
-  Raw: AnsiString;
-  Content: String;
-  Start, Len: Integer;
-begin
-  Result := DefaultValue;
-  if not LoadStringFromFile(ConfigPath, Raw) then Exit;
-  Content := ByteString(Raw);
-  if FindJsonBool(Content, Name, Start, Len) then
-    Result := Len = 4;
-end;
-
-function BoolToJson(Value: Boolean): String;
-begin
-  if Value then
-    Result := 'true'
-  else
-    Result := 'false';
-end;
-
-{ Sets one true/false setting and leaves the rest of the file byte for byte.
-  Working on the AnsiString keeps non-ASCII paths intact. }
-procedure SetConfigBool(const Name: String; Value: Boolean);
-var
-  Raw, Updated: AnsiString;
-  Content: String;
-  Start, Len, Brace: Integer;
-begin
-  if not LoadStringFromFile(ConfigPath, Raw) then Exit;
-  Content := ByteString(Raw);
-  if FindJsonBool(Content, Name, Start, Len) then
-    Updated := Copy(Raw, 1, Start - 1) + AnsiString(BoolToJson(Value)) +
-      Copy(Raw, Start + Len, Length(Raw))
-  else
-  begin
-    Brace := Pos('{', Content);
-    if Brace = 0 then Exit;
-    Updated := Copy(Raw, 1, Brace) + AnsiString(#13#10 + '  "' + Name + '": ' +
-      BoolToJson(Value) + ',') + Copy(Raw, Brace + 1, Length(Raw));
-  end;
-  SaveStringToFile(ConfigPath, Updated, False);
-end;
-
 procedure InitializeWizard;
 var
   InfoPage: TWizardPage;
@@ -502,7 +370,6 @@ begin
   { Defensive defaults matching the checkboxes' initial Checked state, in
     case ssPostInstall is ever reached without visiting CustomizationPage. }
   InstallRibbon := True;
-  InstallMenu := True;
 
   { The small header image (WizardSmallImageFile) lives inside the wizard's
     fixed-height top bar and always renders clipped/cramped there, so hide
@@ -572,8 +439,8 @@ begin
   end;
 
   CustomizationPage := CreateCustomPage(wpSelectDir,
-    'UI Customization',
-    'Select which UI customizations to install. The HERD command is always available from the AutoCAD command line.');
+    'Ribbon Button',
+    'Layer Herder is always added to the Toolkit menu, and the HERD command works from the command line.');
   CustomizationPageID := CustomizationPage.ID;
 
   RibbonCheck := TNewCheckBox.Create(CustomizationPage);
@@ -585,20 +452,9 @@ begin
   RibbonCheck.Caption := 'Install ribbon button (Toolkit panel, Add-ins tab)';
   RibbonCheck.Checked := True;
 
-  MenuCheck := TNewCheckBox.Create(CustomizationPage);
-  MenuCheck.Parent := CustomizationPage.Surface;
-  MenuCheck.Left := 0;
-  MenuCheck.Top := 36;
-  MenuCheck.Width := 350;
-  MenuCheck.Height := 20;
-  MenuCheck.Caption := 'Install menu item (Toolkit menu)';
-  MenuCheck.Checked := True;
-
   { An existing install keeps what was chosen before. }
   RibbonCheck.Checked := ConfigBool('InstallRibbon', True);
-  MenuCheck.Checked := ConfigBool('InstallMenu', True);
   InstallRibbon := RibbonCheck.Checked;
-  InstallMenu := MenuCheck.Checked;
 
   WizardForm.BringToFront;
   ForceWindowToFront(WizardForm.Handle);
@@ -610,7 +466,6 @@ begin
   if CurPageID = CustomizationPageID then
   begin
     InstallRibbon := RibbonCheck.Checked;
-    InstallMenu := MenuCheck.Checked;
   end;
 end;
 
@@ -659,25 +514,7 @@ begin
   if CurStep = ssPostInstall then
   begin
     WarnIfAutoloadDisabled;
-    { A first install writes the file; an existing one only gets the two
-      choices updated, so the user's paths and settings stay. }
-    if not FileExists(ConfigPath) then
-    begin
-      ForceDirectories(ExtractFileDir(ConfigPath));
-      SaveStringToFile(ConfigPath, '{' + #13#10 +
-        '  "TemplateDwgPath": "",' + #13#10 +
-        '  "MemoryFilePath": "",' + #13#10 +
-        '  "InstallRibbon": ' + BoolToJson(InstallRibbon) + ',' + #13#10 +
-        '  "InstallMenu": ' + BoolToJson(InstallMenu) + #13#10 +
-        '}', False);
-    end
-    else
-    begin
-      SetConfigBool('InstallRibbon', InstallRibbon);
-      SetConfigBool('InstallMenu', InstallMenu);
-    end;
-    { A placeholder file that earlier releases installed. }
-    DeleteFile(ExpandConstant('{userappdata}\AcLayerStandardizer\LayerHerder.cuix'));
+    WriteSetupConfig(InstallRibbon);
   end;
 end;
 

@@ -14,7 +14,9 @@ public class PluginConfig
     public string MemoryFilePath { get; set; } = string.Empty;
     public double HeuristicThreshold { get; set; } = 0.6;
     public bool InstallRibbon { get; set; } = true;
-    public bool InstallMenu { get; set; } = true;
+    // The menu item is always installed. Releases that offered a choice may have left
+    // false in config.json: it reads, and is saved back, as true.
+    public bool InstallMenu { get => true; set { } }
 
     // Only a test build (-p:TestSettingsBuild=true) has this switch, and then only with a
     // "test-settings" folder beside its DLL.
