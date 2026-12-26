@@ -2275,9 +2275,15 @@ impl MappingEditor {
                                     && ui
                                         .add_sized(
                                             [control_width, 28.0],
-                                            egui::Button::new("All On/Off")
-                                                .fill(BLUE)
-                                                .corner_radius(7),
+                                            category_button(
+                                                "All On/Off",
+                                                filters.iter().all(|f| {
+                                                    *self
+                                                        .category_visibility
+                                                        .get(&f.name)
+                                                        .unwrap_or(&true)
+                                                }),
+                                            ),
                                         )
                                         .clicked()
                                 {
@@ -2301,28 +2307,10 @@ impl MappingEditor {
                                                     .category_visibility
                                                     .entry(filter.name.clone())
                                                     .or_insert(true);
-                                                let color = match filter.sort_group.as_str() {
-                                                    "Discipline" => Color32::from_rgb(74, 125, 196),
-                                                    "General" => Color32::from_rgb(74, 133, 119),
-                                                    _ => Color32::from_rgb(102, 102, 102),
-                                                };
-                                                let label = RichText::new(&filter.name).color(
-                                                    if *checked {
-                                                        Color32::from_rgb(232, 232, 232)
-                                                    } else {
-                                                        Color32::from_rgb(158, 158, 158)
-                                                    },
-                                                );
                                                 if ui
                                                     .add_sized(
                                                         [ui.available_width(), 28.0],
-                                                        egui::Button::new(label)
-                                                            .fill(Color32::from_rgb(38, 40, 44))
-                                                            .stroke(Stroke::new(
-                                                                if *checked { 1.5 } else { 1.0 },
-                                                                if *checked { color } else { GREY },
-                                                            ))
-                                                            .corner_radius(7),
+                                                        category_button(&filter.name, *checked),
                                                     )
                                                     .clicked()
                                                 {
@@ -2574,6 +2562,23 @@ fn filter_field(ui: &mut egui::Ui, rect: Rect, query: &mut String, hint: &str, f
             .hint_text(hint)
             .font(FontId::proportional(font_px)),
     );
+}
+
+/// A Target Filter button: solid blue while selected, plain while not.
+fn category_button(label: &str, selected: bool) -> egui::Button<'static> {
+    let (text, fill, edge) = if selected {
+        (Color32::WHITE, BLUE, BLUE)
+    } else {
+        (
+            Color32::from_rgb(158, 158, 158),
+            Color32::from_rgb(38, 40, 44),
+            GREY,
+        )
+    };
+    egui::Button::new(RichText::new(label).color(text))
+        .fill(fill)
+        .stroke(Stroke::new(1.0, edge))
+        .corner_radius(7)
 }
 
 fn filter_button(ui: &mut egui::Ui, label: &str, color: Color32, enabled: &mut bool) {
