@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stair Planner | AutoCAD Plug-In for Windows</title>
+  <meta name="description" content="Enter the heights. Get a plan and section. Coming soon for AutoCAD on Windows.">
+  <link rel="icon" href="assets/stair-goat-tiny-head-and-step-32.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="wrap" aria-label="On this page">
+  <a href="#problem">Why</a>
+  <a href="#how">How It Works</a>
+  <a href="#features">Features</a>
+  <a href="#requirements">Requirements</a>
+  <a href="#start">Get Started</a>
+  <a href="#faq">FAQ</a>
+  <a href="#toolkit">Toolkit</a>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">AutoCAD plug-in · Windows · Coming soon</p>
+    <div class="hero-art">
+      <img class="hero-logo" src="assets/stair-goat-leap.svg" alt="A white goat climbing orange stairs">
+    </div>
+    <h1>Stair <span>Planner</span></h1>
+    <p class="tagline">Study a Stair in Minutes</p>
+    <p class="subline">Try the options. Drop one into your drawing.</p>
+    <p class="lede">A simple tool to quickly study stair planning scenarios, then drop them into your sketches and studies.</p>
+    <div class="cta-row">
+      <span class="btn pending">Coming soon</span>
+      <a class="btn ghost" href="#how">How It Works</a>
+    </div>
+  </div>
+</header>
+
+<main>
+<section id="problem" class="problem">
+  <div class="wrap">
+    <div class="problem-text">
+      <p class="problem-copy">What if the floor height changes? Find out right away.</p>
+      <p class="lead">Change a height or a wall and the plan and section keep up, so you can compare scenarios without redrawing.</p>
+    </div>
+    <div class="problem-example">
+      <div class="follow">
+        <img src="assets/crop-inputs.png" alt="The floor to floor height typed as 10 feet 6 inches" width="417" height="106">
+        <div class="arrow" aria-hidden="true">→</div>
+        <img src="assets/crop-section.png" alt="The section drawn to that height, with Level 2 at 10 feet 6 inches" width="900" height="460">
+      </div>
+      <p class="example-note">The plan and the section follow each change.</p>
+    </div>
+  </div>
+</section>
+
+<section id="layouts">
+  <div class="wrap">
+    <!-- Short screen clip placeholder -->
+    <figure class="clip wide">
+      <div class="scen">
+        <a href="assets/stair-straight.png"><img src="assets/stair-straight.png" alt="Straight in plan and section, drawn by Stair Planner"></a>
+        <a href="assets/stair-l.png"><img src="assets/stair-l.png" alt="L Stair in plan and section, drawn by Stair Planner"></a>
+        <a href="assets/stair-u.png"><img src="assets/stair-u.png" alt="U Stair in plan and section, drawn by Stair Planner"></a>
+      </div>
+      <figcaption>Three layouts for the same floor height, drawn by Stair Planner, each with its headroom line.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2>How It Works</h2>
+    <ol class="steps">
+      <li>
+        <h3>Enter the Sizes</h3>
+        <p>Floor-to-floor height and the space you have.</p>
+      </li>
+      <li>
+        <h3>Try Scenarios</h3>
+        <p>Straight, L, or U. Change a size and both views follow.</p>
+      </li>
+      <li>
+        <h3>Drop It In</h3>
+        <p>Choose <strong>Insert Drawing</strong> and pick a corner in AutoCAD.</p>
+      </li>
+    </ol>
+    <figure class="shot">
+      <img src="assets/planner-window.png" alt="The Stair Planner window with a U stair in plan and section">
+      <figcaption>Drag a wall in plan or a level in section. Both views follow.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <div class="side">
+      <h2>What It Does</h2>
+      <figure class="shot">
+        <a href="assets/planner-window.png"><img src="assets/crop-results.png" alt="Results: a U stair with 18 risers that fits, and each limit it was checked against" loading="lazy"></a>
+      </figure>
+    </div>
+    <ul class="feature-list">
+      <li>
+        <h3>Compare Stair Types</h3>
+        <p>Straight runs, L stairs, U stairs, and open wells.</p>
+      </li>
+      <li>
+        <h3>See If It Fits</h3>
+        <p>Sizes and headroom are checked against the rules you pick.</p>
+      </li>
+      <li>
+        <h3>See Why Not</h3>
+        <p>When a stair does not fit, the planner says why and shows the size at fault. Results lists changes that would work.</p>
+      </li>
+      <li>
+        <h3>Drag to Resize</h3>
+        <p>In the plan, drag a wall or its corner. In the section, drag a level.</p>
+      </li>
+      <li>
+        <h3>More Than One Floor</h3>
+        <p>With more than one floor, a U stair can have its own number of runs on each.</p>
+      </li>
+      <li>
+        <h3>Read the Section Two Ways</h3>
+        <p><strong>True Cut</strong> is a real section. <strong>Opened Flat</strong> lays the runs out side by side.</p>
+      </li>
+      <li>
+        <h3>Choose What Is Drawn</h3>
+        <p>Start with <strong>Simple</strong> or <strong>Full</strong>, then switch any part on or off.</p>
+      </li>
+      <li>
+        <h3>Insert as Blocks</h3>
+        <p>Each plan is a separate block, and so is the section. One Undo in AutoCAD takes all of it back.</p>
+      </li>
+    </ul>
+    <figure class="shot">
+      <a href="assets/planner-window.png"><img src="assets/crop-layouts.png" alt="The Layouts That Fit strip, with the U stair chosen" loading="lazy"></a>
+      <figcaption>Pick a stair type at the top, or a layout at the bottom.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="requirements">
+  <div class="wrap">
+    <h2>Requirements</h2>
+    <p class="lead">The plug-in is for AutoCAD 2027 on Windows. Tell us how it goes on your version: <a href="mailto:info@layerherd.com?subject=Stair%20Planner%20feedback">send feedback</a>.</p>
+    <p class="lead">Mac AutoCAD versions coming soon. <a href="mailto:info@layerherd.com?subject=Mac%20AutoCAD%20versions">Let us know if you want them</a>.</p>
+    <h2>Good to Know</h2>
+    <p class="lead">Stair Planner checks sizes against the rules you pick. You still need to decide whether the stair meets code.</p>
+  </div>
+</section>
+
+<section id="start">
+  <div class="wrap">
+    <h2>Get Started</h2>
+    <p class="status">Coming soon</p>
+    <p class="lead">Open Stair Planner in AutoCAD. Have the floor heights and shaft dimensions ready.</p>
+    <div class="ways">
+      <figure><div class="shotlet"><img src="assets/ribbon-button.png" alt="The Toolkit panel on the Add-ins ribbon tab"></div><figcaption><strong>Ribbon:</strong> the button on the Add-ins tab.</figcaption></figure>
+      <figure><div class="shotlet"><img src="assets/toolkit-menu.png" alt="The Toolkit menu"></div><figcaption><strong>Menu:</strong> Toolkit, then Stair Planner.</figcaption></figure>
+      <figure><div class="shotlet"><img src="assets/command-line.png" alt="SPSTAIR typed at the AutoCAD command line"></div><figcaption><strong>Command line:</strong> type <code>SPSTAIR</code>.</figcaption></figure>
+    </div>
+    <p class="lead">Once the stair fits, choose <strong>Insert Drawing</strong> and pick the inside corner of the shaft in AutoCAD. Press Esc to cancel placement.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2 id="faq">FAQ</h2>
+    <details>
+      <summary>Can I Enter Feet and Inches?</summary>
+      <p>Yes. Type <code>10'-6"</code> or just <code>10 6</code>. In millimeter mode, <code>3200mm</code>, <code>320cm</code>, and <code>3.2m</code> mean the same thing.</p>
+    </details>
+    <details>
+      <summary>Can the Runs Change From Floor to Floor?</summary>
+      <p>Yes. A U stair can have a different number of runs on each floor.</p>
+    </details>
+    <details>
+      <summary>Can I Keep Two Layouts?</summary>
+      <p>Use <strong>Save As</strong> to give the second layout its own <code>.stair</code> file.</p>
+    </details>
+  </div>
+</section>
+
+<section id="toolkit">
+  <div class="wrap">
+    <h2>More in the Toolkit</h2>
+    <div class="pair">
+      <article class="sibcard">
+        <a href="https://layerherd.com" target="_blank" rel="noopener" tabindex="-1"><img src="assets/app-icon.png" alt="Layer Herder mascot"></a>
+        <div><h3><a href="https://layerherd.com" target="_blank" rel="noopener">Layer Herder</a></h3><p>Match stray layers to your standard, merge them, and save the matches for the next drawing.</p></div>
+      </article>
+      <article class="sibcard">
+        <a href="../hatch-manager/" target="_blank" rel="noopener" tabindex="-1"><img src="assets/hatch-bee.svg" alt="Hatch Manager mascot"></a>
+        <div><h3><a href="../hatch-manager/" target="_blank" rel="noopener">Hatch Manager</a></h3><p>Make and edit hatch patterns. Find the ones you have.</p></div>
+      </article>
+    </div>
+    <div class="suite-note">
+      <h3>The Spatial Suite</h3>
+      <p>A broader re-envisioning of our most used tools. Stay tuned.</p>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>Why This Exists</h2>
+    <p class="lead">Stair Planner began as a personal project to study stair options quickly, before drawing them. It is noncommercial and will be free for any AutoCAD user.</p>
+    <p class="lead">Report a bug, suggest an idea, or share what worked and what did not. <a href="mailto:info@layerherd.com?subject=Stair%20Planner%20feedback">info@layerherd.com</a></p>
+  </div>
+</section>
+
+<section id="about">
+  <div class="wrap">
+    <h2>About Stair Planner</h2>
+    <p class="lead">Stair Planner will be free and open source, under the MIT License. It is built with a shared library, <a href="https://github.com/yiannias/AcadBridgeKit">AcadBridgeKit</a>, which is public.</p>
+    <p class="lead">Engagement, feedback, and suggestions are welcome, and you do not need to write code. Describe what works, what gets in your way, and what your office would need. Email <a href="mailto:info@layerherd.com">info@layerherd.com</a>.</p>
+  </div>
+</section>
+
+<section id="code-signing-policy" class="alt">
+  <div class="wrap">
+    <h2>Code Signing Policy</h2>
+    <p class="lead">Stair Planner is not released or code-signed yet. Early releases will be unsigned, so Windows SmartScreen may warn when you run the installer. The maintainer plans to apply to SignPath Foundation for free code signing once the project is public.</p>
+    <p class="lead"><strong>Team roles:</strong> Author and approver: Chris Yiannias (GitHub: yiannias). Reviewer: none (single maintainer).</p>
+    <p class="lead">When signing is in place, only release binaries built from the tagged source will be signed, and the maintainer will approve each signing request. Signed files will be the Windows installer and the AutoCAD plug-in and window-program binaries it contains.</p>
+  </div>
+</section>
+
+<section id="privacy">
+  <div class="wrap">
+    <h2>Privacy</h2>
+    <p class="lead">Stair Planner is fully offline. It makes no network connections, does not check for updates, and collects no data. Saved studies and settings are stored only on your computer, in your user profile (<code>%APPDATA%\Stair Planner</code>).</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">Stair Planner · MIT License · <a href="#privacy">Privacy</a> · <a href="#code-signing-policy">Code signing policy</a></div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hatch Manager | AutoCAD Plug-In for Windows</title>
+  <meta name="description" content="Make and edit hatch patterns. Find the ones you have. Coming soon for AutoCAD on Windows.">
+  <link rel="icon" href="assets/hatch-bee-tiny-side-bee-32.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="wrap" aria-label="On this page">
+  <a href="#problem">Why</a>
+  <a href="#how">How It Works</a>
+  <a href="#features">Features</a>
+  <a href="#requirements">Requirements</a>
+  <a href="#start">Get Started</a>
+  <a href="#faq">FAQ</a>
+  <a href="#toolkit">Toolkit</a>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">AutoCAD plug-in · Windows · Coming soon</p>
+    <div class="hero-art">
+      <img class="hero-logo" src="assets/hatch-bee.svg" alt="A bee with teal hatch lines">
+    </div>
+    <h1>Hatch <span>Manager</span></h1>
+    <p class="tagline">Creative Freedom, Finally</p>
+    <p class="subline">Draw hatch patterns the way you draw everything else.</p>
+    <p class="lede">No more muddling through archaic .pat files by hand. Draw right in the editor. Copy and paste from your drawing, or import SVG artwork.</p>
+    <div class="cta-row">
+      <span class="btn pending">Coming soon</span>
+      <a class="btn ghost" href="#how">How It Works</a>
+    </div>
+  </div>
+</header>
+
+<main>
+<section id="problem" class="problem">
+  <div class="wrap">
+    <div class="problem-text">
+      <p class="problem-copy">If you can draw it, you can hatch it.</p>
+      <p class="lead">Making a hatch pattern has meant typing angles and offsets into a text file and hoping. Now you draw the tile, see it repeat, and put it to work.</p>
+    </div>
+    <div class="problem-example">
+      <div class="compare">
+        <div class="box before">
+          <h3>Typing a .pat File</h3>
+<pre class="pat" tabindex="0" aria-label="The flower pattern as a .pat file">;%UNITS=MM
+*FLOWER,Four leaves
+57.5288077,40.0000000,36.0000000,288.3788358,-6.1357199,3.4631303,-1039.6092545
+48.8140748,41.8592698,38.9217096,112.8865042,-7.5257669,3.4040648,-847.0076002
+41.6335393,44.1008621,41.4835295,-112.9418526,-6.6436384,3.0786634,-960.2489029
+30.9637565,46.4018838,43.5288821,178.3585285,-13.7198868,2.5026126,-463.9735390
+23.9624890,48.5478564,44.8164656,-178.7009251,-8.1227693,2.4684981,-785.4401261
+12.5288077,50.8035984,45.8190176,-329.7342959,-8.6772183,2.4149819,-735.1485746
+4.7636417,53.1610725,46.3429008,79.7236607,-6.6436384,2.3812113,-960.9463550
+-7.1250163,55.5340586,46.5406496,79.3822301,9.9227788,2.5032501,-642.4773697
+-14.0362435,58.0179783,46.2301596,77.6114000,19.4028500,2.2255173,-327.6229328
+-24.4439548,60.1770472,45.6903924,178.7628719,-6.6208471,3.0232392,-963.6204387
+-32.0053832,62.9293028,44.4393672,288.3194234,-8.4799830,3.1704665,-751.5480241
+-41.6335393,65.6178529,42.7590233,112.9418526,-6.6436384,3.6531850,-959.6743813
+-48.012788, 68.348277, 40.331979, -112.980710, -5.946353, 3.612191, -1072.677733
+-53.130102, 70.764706, 37.647059, -112.000000, -16.000000, 2.058823, -397.941177
+-127.8749837,72.0000000,36.0000000,399.9384568,7.0164642,3.5091116,-908.6312285
+-135.0000000,69.8456139,33.2300750,-56.5685425,56.5685425,3.6693551,-109.4677299
+-141.3401917,67.2509880,30.6354491,112.4451086,12.4939010,3.3147539,-508.9351851
+-150.9453959,64.6626001,28.5647388,-178.7165987,7.7702869,2.9680790,-820.6823323
+-158.1985905,62.0680323,27.1233122,178.2675246,14.8556271,2.8725047,-427.9406798
+-169.6951535,59.4009786,26.0564907,407.8587991,7.1554175,2.6255291,-891.8016619
+-174.2894069,56.8177995,25.5868218,-79.6029752,7.9602975,1.2730929,-802.7169568
+174.8055711,55.5510247,25.4601443,-79.6714565,-7.2428597,2.6802782,-880.9486032
+165.9637565,52.8817539,25.7028053,-77.6114000,-19.4028500,2.3902847,-327.4581653
+155.5560452,50.5628371,26.2825345,-178.7628719,6.6208471,2.4473538,-964.1963241
+147.9946168,48.3348483,27.2952567,-288.3194234,8.4799830,2.4544370,-752.2640535
+138.0127875,46.2534898,28.5961057,-112.9807102,5.9463532,3.1108931,-1073.1790307
+130.6012946,43.9411812,30.6771835,112.8038381,8.6772183,3.4859574,-734.0775992
+122.0053832,41.6725502,33.3239196,288.3194234,8.4799830,3.1557614,-751.5627291
+0.0000000,40.0000000,36.0000000,0.0000000,80.0000000,26.0000000,-54.0000000
+-32.4711923,36.0000000,32.0000000,288.3788358,-6.1357199,3.4631303,-1039.6092545
+-41.1859252,38.9217096,30.1407302,112.8865042,-7.5257669,3.4040648,-847.0076002
+-48.3664607,41.4835295,27.8991379,-112.9418526,-6.6436384,3.0786634,-960.2489029
+-59.0362435,43.5288821,25.5981162,178.3585285,-13.7198868,2.5026126,-463.9735390
+-66.0375110,44.8164656,23.4521436,-178.7009251,-8.1227693,2.4684981,-785.4401261
+-77.4711923,45.8190176,21.1964016,-329.7342959,-8.6772183,2.4149819,-735.1485746
+-85.2363583,46.3429008,18.8389275,-79.7236607,6.6436384,2.3812113,-960.9463550
+-97.1250163,46.5406496,16.4659414,-79.3822301,-9.9227788,2.5032501,-642.4773697
+-104.036243, 46.230160, 13.982022, -77.611400, -19.402850, 2.225517, -327.622933
+-114.4439548,45.6903924,11.8229528,-178.7628719,6.6208471,3.0232392,-963.6204387
+-122.0053832,44.4393672,9.0706972,-288.3194234,8.4799830,3.1704665,-751.5480241
+-131.6335393,42.7590233,6.3821471,-112.9418526,6.6436384,3.6531850,-959.6743813
+-138.0127875,40.3319793,3.6517225,112.9807102,5.9463532,3.6121912,-1072.6777326
+-143.1301024,37.6470587,1.2352940,112.0000000,16.0000000,2.0588234,-397.9411766
+142.1250163,36.0000000,0.0000000,399.9384568,7.0164642,3.5091116,-908.6312285
+135.0000000,33.2300750,2.1543861,-56.5685425,-56.5685425,3.6693551,-109.4677299
+128.6598083,30.6354491,4.7490120,112.4451086,12.4939010,3.3147539,-508.9351851
+119.0546041,28.5647388,7.3373999,-178.7165987,7.7702869,2.9680790,-820.6823323
+111.8014095,27.1233122,9.9319677,178.2675246,14.8556271,2.8725047,-427.9406798
+100.3048465,26.0564907,12.5990214,407.8587991,7.1554175,2.6255291,-891.8016619
+95.7105931,25.5868218,15.1822005,79.6029752,-7.9602975,1.2730929,-802.7169568
+84.8055711,25.4601443,16.4489753,79.6714565,7.2428597,2.6802782,-880.9486032
+75.9637565,25.7028053,19.1182461,77.6114000,19.4028500,2.3902847,-327.4581653
+65.5560452,26.2825345,21.4371629,178.7628719,-6.6208471,2.4473538,-964.1963241
+57.9946168,27.2952567,23.6651517,288.3194234,-8.4799830,2.4544370,-752.2640535
+48.0127875,28.5961057,25.7465102,112.9807102,-5.9463532,3.1108931,-1073.1790307
+40.6012946,30.6771835,28.0588188,-112.8038381,-8.6772183,3.4859574,-734.0775992
+32.0053832,33.3239196,30.3274498,-288.3194234,-8.4799830,3.1557614,-751.5627291
+-90.0000000,36.0000000,32.0000000,0.0000000,80.0000000,26.0000000,-54.0000000
+-122.471192, 32.000000, 36.000000, -288.378836, 6.135720, 3.463130, -1039.609255
+-131.1859252,30.1407302,33.0782904,-112.8865042,7.5257669,3.4040648,-847.0076002
+-138.3664607,27.8991379,30.5164705,112.9418526,6.6436384,3.0786634,-960.2489029
+-149.036243, 25.598116, 28.471118, -178.358529, 13.719887, 2.502613, -463.973539
+-156.0375110,23.4521436,27.1835344,178.7009251,8.1227693,2.4684981,-785.4401261
+-167.4711923,21.1964016,26.1809824,329.7342959,8.6772183,2.4149819,-735.1485746
+-175.2363583,18.8389275,25.6570992,-79.7236607,6.6436384,2.3812113,-960.9463550
+172.8749837,16.4659414,25.4593504,-79.3822301,-9.9227788,2.5032501,-642.4773697
+165.9637565,13.9820217,25.7698404,-77.6114000,-19.4028500,2.2255173,-327.6229328
+155.5560452,11.8229528,26.3096076,-178.7628719,6.6208471,3.0232392,-963.6204387
+147.9946168,9.0706972,27.5606328,-288.3194234,8.4799830,3.1704665,-751.5480241
+138.3664607,6.3821471,29.2409767,-112.9418526,6.6436384,3.6531850,-959.6743813
+131.9872125,3.6517225,31.6680207,112.9807102,5.9463532,3.6121912,-1072.6777326
+126.8698976,1.2352940,34.3529413,112.0000000,16.0000000,2.0588234,-397.9411766
+52.1250163,0.0000000,36.0000000,-399.9384568,-7.0164642,3.5091116,-908.6312285
+45.0000000,2.1543861,38.7699250,56.5685425,-56.5685425,3.6693551,-109.4677299
+38.6598083,4.7490120,41.3645509,-112.4451086,-12.4939010,3.3147539,-508.9351851
+29.0546041,7.3373999,43.4352612,178.7165987,-7.7702869,2.9680790,-820.6823323
+21.8014095,9.9319677,44.8766878,-178.2675246,-14.8556271,2.8725047,-427.9406798
+10.3048465,12.5990214,45.9435093,-407.8587991,-7.1554175,2.6255291,-891.8016619
+5.7105931,15.1822005,46.4131782,79.6029752,-7.9602975,1.2730929,-802.7169568
+-5.1944289,16.4489753,46.5398557,79.6714565,7.2428597,2.6802782,-880.9486032
+-14.0362435,19.1182461,46.2971947,77.6114000,19.4028500,2.3902847,-327.4581653
+-24.4439548,21.4371629,45.7174655,178.7628719,-6.6208471,2.4473538,-964.1963241
+-32.0053832,23.6651517,44.7047433,288.3194234,-8.4799830,2.4544370,-752.2640535
+-41.9872125,25.7465102,43.4038943,112.9807102,-5.9463532,3.1108931,-1073.1790307
+-49.3987054,28.0588188,41.3228165,-112.8038381,-8.6772183,3.4859574,-734.0775992
+-57.9946168,30.3274498,38.6760804,-288.3194234,-8.4799830,3.1557614,-751.5627291
+180.0000000,32.0000000,36.0000000,0.0000000,-80.0000000,26.0000000,-54.0000000
+147.5288077,36.0000000,40.0000000,-288.3788358,6.1357199,3.4631303,-1039.6092545
+138.8140748,33.0782904,41.8592698,-112.8865042,7.5257669,3.4040648,-847.0076002
+131.6335393,30.5164705,44.1008621,112.9418526,6.6436384,3.0786634,-960.2489029
+120.9637565,28.4711179,46.4018838,-178.3585285,13.7198868,2.5026126,-463.9735390
+113.9624890,27.1835344,48.5478564,178.7009251,8.1227693,2.4684981,-785.4401261
+102.5288077,26.1809824,50.8035984,329.7342959,8.6772183,2.4149819,-735.1485746
+94.7636417,25.6570992,53.1610725,79.7236607,-6.6436384,2.3812113,-960.9463550
+82.8749837,25.4593504,55.5340586,79.3822301,9.9227788,2.5032501,-642.4773697
+75.9637565,25.7698404,58.0179783,77.6114000,19.4028500,2.2255173,-327.6229328
+65.5560452,26.3096076,60.1770472,178.7628719,-6.6208471,3.0232392,-963.6204387
+57.9946168,27.5606328,62.9293028,288.3194234,-8.4799830,3.1704665,-751.5480241
+48.3664607,29.2409767,65.6178529,112.9418526,-6.6436384,3.6531850,-959.6743813
+41.9872125,31.6680207,68.3482775,-112.9807102,-5.9463532,3.6121912,-1072.6777326
+36.8698976,34.3529413,70.7647060,-112.0000000,-16.0000000,2.0588234,-397.9411766
+-37.8749837,36.0000000,72.0000000,-399.9384568,-7.0164642,3.5091116,-908.6312285
+-45.0000000,38.7699250,69.8456139,56.5685425,56.5685425,3.6693551,-109.4677299
+-51.340192, 41.364551, 67.250988, -112.445109, -12.493901, 3.314754, -508.935185
+-60.9453959,43.4352612,64.6626001,178.7165987,-7.7702869,2.9680790,-820.6823323
+-68.198591, 44.876688, 62.068032, -178.267525, -14.855627, 2.872505, -427.940680
+-79.6951535,45.9435093,59.4009786,-407.8587991,-7.1554175,2.6255291,-891.8016619
+-84.2894069,46.4131782,56.8177995,-79.6029752,7.9602975,1.2730929,-802.7169568
+-95.1944289,46.5398557,55.5510247,-79.6714565,-7.2428597,2.6802782,-880.9486032
+-104.036243, 46.297195, 52.881754, -77.611400, -19.402850, 2.390285, -327.458165
+-114.4439548,45.7174655,50.5628371,-178.7628719,6.6208471,2.4473538,-964.1963241
+-122.0053832,44.7047433,48.3348483,-288.3194234,8.4799830,2.4544370,-752.2640535
+-131.987212, 43.403894, 46.253490, -112.980710, 5.946353, 3.110893, -1073.179031
+-139.3987054,41.3228165,43.9411812,112.8038381,8.6772183,3.4859574,-734.0775992
+-147.9946168,38.6760804,41.6725502,288.3194234,8.4799830,3.1557614,-751.5627291
+90.0000000,36.0000000,40.0000000,0.0000000,-80.0000000,26.0000000,-54.0000000
+90.0000000,40.0000000,36.0000000,0.0000000,-80.0000000,0.6172881,-79.3827119
+108.4349488,40.0000000,36.6172881,75.8946638,-25.2982213,0.9628562,-252.0193566
+116.5650512,39.6955181,37.5307337,71.5541753,-35.7770876,0.9628562,-177.9225820
+135.0000000,39.2649157,38.3919385,-56.5685425,-56.5685425,0.6172881,-112.5197969
+135.0000000,38.8284271,38.8284271,-56.5685425,-56.5685425,0.6172881,-112.5197969
+153.4349488,38.3919385,39.2649157,-71.5541753,-35.7770876,0.9628562,-177.9225820
+153.4349488,37.5307337,39.6955181,-71.5541753,-35.7770876,0.2686141,-178.6168241
+171.8698976,37.2904780,39.8156460,-79.1959595,-11.3137085,1.3035796,-564.3818453
+180.0000000,36.0000000,40.0000000,0.0000000,-80.0000000,0.6172881,-79.3827119
+-161.5650512,35.3827119,40.0000000,-75.8946638,25.2982213,0.9628562,-252.0193566
+-153.4349488,34.4692663,39.6955181,-71.5541753,35.7770876,0.9628562,-177.9225820
+-135.0000000,33.6080615,39.2649157,-56.5685425,56.5685425,0.6172881,-112.5197969
+-135.0000000,33.1715729,38.8284271,-56.5685425,56.5685425,0.6172881,-112.5197969
+-116.565051, 32.735084, 38.391939, -71.554175, -35.777088, 0.962856, -177.922582
+-116.565051, 32.304482, 37.530734, -71.554175, -35.777088, 0.268614, -178.616824
+-98.1301024,32.1843540,37.2904780,-79.1959595,-11.3137085,1.3035796,-564.3818453
+-90.0000000,32.0000000,36.0000000,0.0000000,80.0000000,0.6172881,-79.3827119
+-71.5650512,32.0000000,35.3827119,-75.8946638,25.2982213,0.9628562,-252.0193566
+-63.4349488,32.3044819,34.4692663,-71.5541753,35.7770876,0.9628562,-177.9225820
+-45.0000000,32.7350843,33.6080615,56.5685425,56.5685425,0.6172881,-112.5197969
+-45.0000000,33.1715729,33.1715729,56.5685425,56.5685425,0.6172881,-112.5197969
+-26.5650512,33.6080615,32.7350843,71.5541753,35.7770876,0.9628562,-177.9225820
+-26.5650512,34.4692663,32.3044819,71.5541753,35.7770876,0.2686141,-178.6168241
+-8.1301024,34.7095220,32.1843540,79.1959595,11.3137085,1.3035796,-564.3818453
+0.0000000, 36.0000000, 32.0000000, 0.0000000, 80.0000000, 0.6172881, -79.3827119
+18.4349488,36.6172881,32.0000000,75.8946638,-25.2982213,0.9628562,-252.0193566
+26.5650512,37.5307337,32.3044819,71.5541753,-35.7770876,0.9628562,-177.9225820
+45.0000000,38.3919385,32.7350843,56.5685425,-56.5685425,0.6172881,-112.5197969
+45.0000000,38.8284271,33.1715729,56.5685425,-56.5685425,0.6172881,-112.5197969
+63.4349488,39.2649157,33.6080615,71.5541753,35.7770876,0.9628562,-177.9225820
+63.4349488,39.6955181,34.4692663,71.5541753,35.7770876,0.2686141,-178.6168241
+81.8698976,39.8156460,34.7095220,79.1959595,11.3137085,1.3035796,-564.3818453</pre>
+        </div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="box after">
+          <h3>Drawing It</h3>
+          <img src="assets/crop-preview.png" alt="A flower tile repeating in the pattern preview" width="312" height="280">
+        </div>
+      </div>
+      <p class="example-note">The flower's own .pat file, all of it: scroll the box. A .pat file stores each line as an angle, a spacing, and dashes.</p>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2>How It Works</h2>
+    <ol class="steps">
+      <li>
+        <h3>Open Hatch Manager</h3>
+        <p>Click its button on the Add-ins tab, or pick it from the Toolkit menu.</p>
+      </li>
+      <li>
+        <h3>Draw Your Tile</h3>
+        <p>Draw lines in the editor. Paste shapes you copied in AutoCAD, or import an SVG.</p>
+      </li>
+      <li>
+        <h3>Apply</h3>
+        <p>Choose <strong>Apply</strong> to update every hatch that uses the pattern. A notice tells you if any were skipped on locked layers.</p>
+      </li>
+      <li>
+        <h3>Keep and Reuse</h3>
+        <p>Your pattern stays in your list, ready for the next drawing.</p>
+      </li>
+    </ol>
+    <figure class="shot">
+      <img src="assets/pattern-editor.png" alt="A new pattern being drawn in the Hatch Manager editor">
+      <figcaption>Draw the lines, and watch the pattern repeat.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <h2>What It Does</h2>
+    <ul class="feature-cards">
+      <li>
+        <a class="crop" href="assets/pattern-editor.png"><img src="assets/crop-draw.png" alt="A line being drawn in the tile, under the drawing tools" loading="lazy"></a>
+        <h3>Draw Directly</h3>
+        <p>Build a pattern line by line in the editor, or start from a copy of one of 272 library patterns.</p>
+      </li>
+      <li>
+        <a class="crop" href="assets/paste-linework.png"><img src="assets/crop-paste.png" alt="Linework copied in AutoCAD and pasted into a new pattern" loading="lazy"></a>
+        <h3>Paste From Your Drawing</h3>
+        <p>Copy shapes in AutoCAD, then paste them into the tile.</p>
+      </li>
+      <li>
+        <a class="crop" href="assets/svg-import.png"><img src="assets/crop-svg.png" alt="SVG artwork imported into a new pattern" loading="lazy"></a>
+        <h3>Import SVG</h3>
+        <p>Bring in vector artwork and turn it into a pattern.</p>
+      </li>
+      <li>
+        <a class="crop" href="assets/pattern-library.png"><img src="assets/crop-list.png" alt="The pattern list: My Patterns, This Drawing, and a Library of 272 patterns in folders" loading="lazy"></a>
+        <h3>Browse and Manage</h3>
+        <p>See the patterns in your drawing with a count beside each, and keep your own organized with backups.</p>
+      </li>
+    </ul>
+    <ul class="feature-list">
+      <li>
+        <h3>Familiar Drawing Tools</h3>
+        <p>Line, arc, circle, spline, sketch, and point, with move, copy, rotate, mirror, trim, and extend. OSNAP, ORTHO, and SNAP are there too.</p>
+      </li>
+      <li>
+        <h3>Angles That Repeat</h3>
+        <p>A slanted line has to meet itself again in the tiles beyond. Hatch Angles pulls your line to the nearest angle that works, while you draw or after.</p>
+      </li>
+      <li>
+        <h3>Keep a Backup</h3>
+        <p>Every pattern you replace, rename, or delete is kept in a backups folder.</p>
+      </li>
+      <li>
+        <h3>Undo in One Step</h3>
+        <p>One AutoCAD Undo takes an Apply back. Hatch Manager never saves the drawing for you.</p>
+      </li>
+    </ul>
+    <figure class="shot">
+      <a href="assets/pattern-browser.png"><img src="assets/crop-masonry.png" alt="Brick patterns in the pattern browser, each with its sizes" loading="lazy"></a>
+      <figcaption>Masonry, at real sizes.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="requirements">
+  <div class="wrap">
+    <h2>Requirements</h2>
+    <p class="lead">AutoCAD 2021 through 2027 on Windows. Only AutoCAD 2027 has been tested. Tell us how it goes on your version: <a href="mailto:info@layerherd.com?subject=Hatch%20Manager%20feedback">send feedback</a>. Use Hatch Manager in one AutoCAD session at a time.</p>
+    <p class="lead">Mac AutoCAD versions coming soon. <a href="mailto:info@layerherd.com?subject=Mac%20AutoCAD%20versions">Let us know if you want them</a>.</p>
+    <h2>Good to Know</h2>
+    <p class="lead">Tiles over 400 mm (about 16 inches) cannot be opened for editing yet. Solid fills appear in the list but cannot be edited. A notice counts gradient fills separately.</p>
+  </div>
+</section>
+
+<section id="start">
+  <div class="wrap">
+    <h2>Get Started</h2>
+    <p class="status">Coming soon</p>
+    <p class="lead">When the plug-in is available, close AutoCAD before installing it. Windows will ask for permission. AutoCAD loads Hatch Manager the next time it starts.</p>
+    <p class="lead">Open a drawing with a custom hatch, open Hatch Manager, and check the count before your first edit.</p>
+    <div class="ways">
+      <figure><div class="shotlet"><img src="assets/ribbon-button.png" alt="The Toolkit panel on the Add-ins ribbon tab"></div><figcaption><strong>Ribbon:</strong> the button on the Add-ins tab.</figcaption></figure>
+      <figure><div class="shotlet"><img src="assets/toolkit-menu.png" alt="The Toolkit menu"></div><figcaption><strong>Menu:</strong> Toolkit, then Hatch Manager.</figcaption></figure>
+      <figure><div class="shotlet"><img src="assets/command-line.png" alt="HATCHMANAGER typed at the AutoCAD command line"></div><figcaption><strong>Command line:</strong> type <code>HATCHMANAGER</code>.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2 id="faq">FAQ</h2>
+    <details>
+      <summary>Where Are My Patterns Saved?</summary>
+      <p>Hatch Manager adds <code>%APPDATA%\HatchManager\patterns</code> to the AutoCAD support path. Look in its <code>backups</code> folder for earlier copies.</p>
+    </details>
+    <details>
+      <summary>Why Does AutoCAD Say It Is Busy?</summary>
+      <p>Finish the open command or close the dialog, then try <strong>Apply</strong> again.</p>
+    </details>
+    <details>
+      <summary>What Happens If I Remove Hatch Manager?</summary>
+      <p>Your saved patterns stay on your computer. Hatches already in a drawing keep their lines.</p>
+    </details>
+  </div>
+</section>
+
+<section id="toolkit">
+  <div class="wrap">
+    <h2>More in the Toolkit</h2>
+    <div class="pair">
+      <article class="sibcard">
+        <a href="https://layerherd.com" target="_blank" rel="noopener" tabindex="-1"><img src="assets/app-icon.png" alt="Layer Herder mascot"></a>
+        <div><h3><a href="https://layerherd.com" target="_blank" rel="noopener">Layer Herder</a></h3><p>Match stray layers to your standard, merge them, and save the matches for the next drawing.</p></div>
+      </article>
+      <article class="sibcard">
+        <a href="../stair-planner/" target="_blank" rel="noopener" tabindex="-1"><img src="assets/stair-goat.svg" alt="Stair Planner mascot"></a>
+        <div><h3><a href="../stair-planner/" target="_blank" rel="noopener">Stair Planner</a></h3><p>Enter the heights. Get a plan and section.</p></div>
+      </article>
+    </div>
+    <div class="suite-note">
+      <h3>The Spatial Suite</h3>
+      <p>A broader re-envisioning of our most used tools. Stay tuned.</p>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>Why This Exists</h2>
+    <p class="lead">Hatch Manager began as a personal project to make drawing a hatch pattern as easy as drawing anything else. It is noncommercial and will be free for any AutoCAD user.</p>
+    <p class="lead">Report a bug, suggest an idea, or share what worked and what did not. <a href="mailto:info@layerherd.com?subject=Hatch%20Manager%20feedback">info@layerherd.com</a></p>
+  </div>
+</section>
+
+<section id="about">
+  <div class="wrap">
+    <h2>About Hatch Manager</h2>
+    <p class="lead">Hatch Manager will be free and open source, under the MIT License. It is built with a shared library, <a href="https://github.com/yiannias/AcadBridgeKit">AcadBridgeKit</a>, which is public.</p>
+    <p class="lead">Engagement, feedback, and suggestions are welcome, and you do not need to write code. Describe what works, what gets in your way, and what your office would need. Email <a href="mailto:info@layerherd.com">info@layerherd.com</a>.</p>
+  </div>
+</section>
+
+<section id="code-signing-policy" class="alt">
+  <div class="wrap">
+    <h2>Code Signing Policy</h2>
+    <p class="lead">Hatch Manager is not released or code-signed yet. Early releases will be unsigned, so Windows SmartScreen may warn when you run the installer. The maintainer plans to apply to SignPath Foundation for free code signing once the project is public.</p>
+    <p class="lead"><strong>Team roles:</strong> Author and approver: Chris Yiannias (GitHub: yiannias). Reviewer: none (single maintainer).</p>
+    <p class="lead">When signing is in place, only release binaries built from the tagged source will be signed, and the maintainer will approve each signing request. Signed files will be the Windows installer and the AutoCAD plug-in and window-program binaries it contains.</p>
+  </div>
+</section>
+
+<section id="privacy">
+  <div class="wrap">
+    <h2>Privacy</h2>
+    <p class="lead">Hatch Manager is fully offline. It makes no network connections, does not check for updates, and collects no data. Your patterns are stored only on your computer, in your user profile (<code>%APPDATA%\HatchManager</code>).</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">Hatch Manager · MIT License · <a href="#privacy">Privacy</a> · <a href="#code-signing-policy">Code signing policy</a></div>
+</footer>
+
+</body>
+</html>

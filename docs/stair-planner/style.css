@@ -1,0 +1,259 @@
+:root {
+  color-scheme: dark;
+  --black: #090a0c;
+  --surface: #1e2025;
+  --ink: #f5f5f7;
+  --muted: #b5b7bf;
+  --accent: #ff9944;
+  --line: #25272c;
+  --gutter: clamp(20px, 5vw, 72px);
+  --space: clamp(32px, 4vw, 52px);
+  --gap: clamp(20px, 2.6vw, 32px);
+  --measure: 40rem;
+  --mono: "Cascadia Code", ui-monospace, Consolas, monospace;
+  background: var(--black);
+  scroll-padding-top: 58px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: clamp(1.0625rem, 1rem + .25vw, 1.1875rem);
+  line-height: 1.5;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap { width: min(1160px, 100% - 2 * var(--gutter)); margin-inline: auto; }
+h1, h2, h3, p, figure, ul, ol, pre { margin: 0; }
+h1, h2, h3, summary, strong { color: var(--ink); }
+h1, h2, h3, .tagline { text-wrap: balance; }
+h1, h2 { line-height: 1.15; letter-spacing: -.022em; }
+h2, h3 { font-weight: 600; }
+h2 { font-size: clamp(1.5rem, 2.4vw, 2rem); max-width: 30ch; }
+h3 { font-size: clamp(1.2rem, 1.5vw, 1.375rem); line-height: 1.3; letter-spacing: -.01em; }
+p { text-wrap: pretty; }
+p + p { margin-top: .85em; }
+h3 + p { margin-top: .45rem; }
+ul, ol { padding: 0; list-style: none; }
+img { max-width: 100%; }
+a { color: var(--accent); text-underline-offset: .18em; }
+a:hover { color: var(--ink); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+code { font: .87em/1.5 var(--mono); color: var(--ink); }
+figcaption, .example-note { font-size: .97rem; color: #a8abb4; }
+
+/* The same links stay in one swipeable row on narrow screens. */
+nav.wrap {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: clamp(22px, 3vw, 44px);
+  overflow-x: auto;
+  padding-inline: max(var(--gutter), (100% - 1160px) / 2);
+  background: rgb(10 11 13 / 86%);
+  -webkit-backdrop-filter: saturate(160%) blur(22px);
+  backdrop-filter: saturate(160%) blur(22px);
+  scrollbar-width: none;
+}
+nav a {
+  flex: none;
+  font-size: .9rem;
+  font-weight: 500;
+  line-height: 46px;
+  color: #dadbe0;
+  text-decoration: none;
+}
+nav a:hover { color: #fff; }
+nav a:first-child { margin-left: auto; }
+nav a:last-child { margin-right: auto; }
+nav a:focus-visible { outline-offset: -3px; }
+
+/* Hero: the one centered block on the page. The mascot stands between
+   pieces of the app's own work, so the art is as wide as the title. */
+.hero {
+  text-align: center;
+  padding: clamp(14px, 1.6vw, 20px) 0 clamp(20px, 2vw, 26px);
+  background: radial-gradient(ellipse 52% 44% at 50% 30%, #432719, transparent);
+}
+.eyebrow, .status {
+  color: var(--accent);
+  font-weight: 600;
+  font-size: .94rem;
+  letter-spacing: .02em;
+}
+.hero-art { display: flex; justify-content: center; align-items: center; gap: clamp(10px, 2.4vw, 30px); margin-top: .7rem; }
+.hero-logo { display: block; flex: none; width: auto; height: min(212px, 27vh, 38vw); }
+.hero-side { display: flex; align-items: center; gap: clamp(8px, 1.4vw, 16px); }
+.hero-side img {
+  display: block;
+  height: auto;
+  border: 1px solid #30333a;
+  border-radius: clamp(8px, 1.2vw, 14px);
+  box-shadow: 0 16px 34px -14px rgb(0 0 0 / 80%);
+}
+/* Stair Planner: the plan on one side, the section on the other */
+.hero-side img { width: clamp(84px, 19vw, 250px); }
+.hero-side:first-child img { transform: rotate(-4deg); }
+.hero-side:last-child img { transform: rotate(4deg); }
+.hero h1 { font-size: clamp(3rem, 6.5vw, 4.75rem); line-height: 1.05; letter-spacing: -.03em; margin-top: .5rem; }
+h1 span { color: var(--accent); }
+.tagline {
+  margin-top: .4rem;
+  font-size: clamp(1.375rem, 2.6vw, 1.875rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -.02em;
+  color: var(--ink);
+}
+.subline { margin-top: 1rem; font-size: 1.05em; font-weight: 600; color: var(--ink); text-wrap: balance; }
+.hero .lede { margin: .5rem auto 0; max-width: 38rem; }
+.cta-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 14px; margin-top: 1.35rem; }
+.btn {
+  display: inline-block;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: .88em 1.65em;
+  font-size: 1.0625rem;
+  line-height: 1.25;
+  font-weight: 600;
+  text-decoration: none;
+  background: #26282e;
+  color: var(--ink);
+}
+.ghost:hover { background: #363940; color: var(--ink); }
+/* Not a link yet: an outlined pill that reads as a status, not a button. */
+.pending { background: none; border-color: color-mix(in srgb, var(--accent) 60%, transparent); color: var(--accent); }
+
+/* One dark ground; a hairline separates sections, like sheets in a drawing set. */
+section .wrap { padding-block: var(--space); }
+main section + section .wrap { border-top: 1px solid var(--line); }
+.problem .wrap { padding-top: calc(var(--space) * .5); }
+h2 + p, h2 + details { margin-top: .9rem; }
+h2 + .steps, h2 + .feature-cards, h2 + .feature-list { margin-top: 1.25rem; }
+.lead, .lede, figcaption, .example-note, details { max-width: var(--measure); }
+.lead + h2 { margin-top: var(--gap); }
+.problem-copy { font-size: 1.15em; line-height: 1.5; color: var(--ink); }
+.problem-example { margin-top: var(--gap); max-width: var(--measure); }
+figcaption, .example-note { margin-top: 12px; }
+
+/* The story block: the old way beside the new, or a change and what follows */
+.compare, .follow, article {
+  padding: clamp(20px, 2.4vw, 30px);
+  border-radius: clamp(20px, 2.4vw, 28px);
+  background: var(--surface);
+}
+.compare { display: grid; grid-template-columns: minmax(0, 1.5fr) auto minmax(0, 1fr); align-items: start; gap: 10px 20px; }
+.compare h3 { font-size: 1.05rem; }
+.before h3 { color: #f2bc5c; }
+.after h3 { color: var(--accent); }
+.pat { margin-top: 12px; font: .74rem/1.8 var(--mono); color: var(--ink); white-space: pre; overflow-x: auto; }
+.compare img, .follow img { display: block; height: auto; border-radius: 10px; }
+.compare img { width: 100%; margin-top: 12px; }
+.arrow { color: var(--accent); font-size: 1.75rem; line-height: 1; }
+.compare .arrow { align-self: center; }
+.follow { display: grid; justify-items: start; gap: 12px; }
+.follow .arrow { transform: rotate(90deg); margin-left: 1.4rem; }
+
+/* Three drawings side by side; each opens at full size */
+.scen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 1.6vw, 20px); }
+.scen a { display: block; }
+.scen img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: clamp(10px, 1.4vw, 16px); }
+
+.pair, .feature-list, .feature-cards, #how .steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+  margin-top: var(--gap);
+}
+.pair, .feature-cards { gap: 24px; }
+article, .feature-list, .feature-cards, .steps { font-size: .95em; }
+.steps { counter-reset: step; }
+.steps li { counter-increment: step; min-width: 0; }
+.steps li::before {
+  content: counter(step);
+  display: block;
+  font-size: 1.5rem;
+  line-height: 1;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+
+/* A feature with a close-up of the thing it describes */
+.feature-cards li { overflow: hidden; border-radius: clamp(18px, 2vw, 24px); background: var(--surface); }
+.crop { display: block; aspect-ratio: 3 / 2; background: #000; }
+.crop img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+.feature-cards h3 { padding: 16px 20px 0; }
+.feature-cards p { padding: 0 20px 20px; }
+
+.shot { margin-top: clamp(24px, 3vw, 40px); }
+.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: clamp(10px, 1.4vw, 18px);
+  box-shadow: 0 24px 64px -14px rgb(0 0 0 / 75%);
+}
+.side .shot img { max-width: 400px; }
+
+/* Three ways to open the app */
+.ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 1.25rem; max-width: var(--measure); }
+.shotlet { display: flex; align-items: center; justify-content: center; height: 150px; padding: 12px; border-radius: 14px; background: var(--surface); }
+.shotlet img { max-height: 100%; width: auto; height: auto; border-radius: 4px; }
+.ways figcaption { margin-top: 8px; }
+.ways + p { margin-top: 1.1rem; }
+
+/* Sister plug-ins */
+.sibcard { display: flex; align-items: center; gap: 22px; }
+.sibcard > a { flex: none; }
+.sibcard img { display: block; width: 104px; height: 104px; object-fit: contain; }
+.sibcard h3 { margin-bottom: 6px; }
+.suite-note { margin-top: var(--gap); }
+.suite-note h3 { font-size: 1.05rem; }
+.suite-note p { margin-top: .2rem; font-size: .97rem; color: #a8abb4; }
+
+/* Wide screens: a twelve-column sheet. Headings sit in the left third,
+   content in the right two thirds, and wide pictures span the sheet. */
+@media (min-width: 1000px) {
+  main section .wrap {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 24px;
+    align-items: start;
+  }
+  main section .wrap > * { grid-column: 5 / -1; }
+  main section .wrap > h2, main section .wrap > .side { grid-column: 1 / span 4; max-width: none; padding-right: 16px; }
+  main section .wrap > .side { grid-row: 1 / span 3; }
+  main section .wrap > h2 + *, main section .wrap > .side + * { margin-top: .3rem; }
+  main section .wrap > h2 + .pair { margin-top: 0; }
+  main section .wrap > h2 + details { padding-top: 0; }
+  main section .wrap > .lead + h2 + .lead { margin-top: calc(var(--gap) + .3rem); }
+  .problem .wrap > .problem-text { grid-column: 1 / span 7; }
+  .problem .wrap > .problem-example { grid-column: 8 / -1; align-self: center; margin-top: 0; }
+  #how .wrap > .shot, main section .wrap > .wide { grid-column: 1 / -1; }
+}
+
+/* FAQ */
+details { padding-block: 15px; border-bottom: 1px solid #303136; }
+summary { cursor: pointer; font-weight: 600; }
+summary::marker { color: var(--accent); }
+details p { margin-top: 10px; }
+
+@media (max-width: 760px) {
+  .pair, .feature-list, .feature-cards, #how .steps, .ways, .scen { grid-template-columns: minmax(0, 1fr); }
+  .compare { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .compare .arrow { transform: rotate(90deg); justify-self: start; margin-left: .6rem; }
+  .compare img { max-width: 240px; }
+  .ways { gap: 14px; }
+  .shotlet { height: 110px; }
+  .cta-row { gap: 12px; }
+  .btn { padding-inline: 1.2em; font-size: 1rem; }
+}
+@media (max-width: 480px) {
+  .sibcard { gap: 16px; }
+  .sibcard img { width: 76px; height: 76px; }
+}
