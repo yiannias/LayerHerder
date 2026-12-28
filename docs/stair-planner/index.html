@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Stair Planner | AutoCAD Plug-In for Windows</title>
-  <meta name="description" content="Enter the heights. Get a plan and section. Coming soon for AutoCAD on Windows.">
+  <meta name="description" content="Enter the heights. Get a plan and section. A beta plug-in for AutoCAD 2027 on Windows.">
   <link rel="icon" href="assets/stair-goat-tiny-head-and-step-32.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="style.css">
 </head>
@@ -21,7 +21,7 @@
 
 <header class="hero">
   <div class="wrap">
-    <p class="eyebrow">AutoCAD plug-in · Windows · Coming soon</p>
+    <p class="eyebrow">AutoCAD plug-in · Windows · Beta</p>
     <div class="hero-art">
       <img class="hero-logo" src="assets/stair-goat-leap.svg" alt="A white goat climbing orange stairs">
     </div>
@@ -30,7 +30,7 @@
     <p class="subline">Try the options. Drop one into your drawing.</p>
     <p class="lede">A simple tool to quickly study stair planning scenarios, then drop them into your sketches and studies.</p>
     <div class="cta-row">
-      <span class="btn pending">Coming soon</span>
+      <a class="btn download" href="https://github.com/yiannias/StairPlanner-AutoCAD/releases/download/v0.1.5-beta/StairPlanner_0.1.5.exe">Download installer</a>
       <a class="btn ghost" href="#how">How It Works</a>
     </div>
   </div>
@@ -154,7 +154,9 @@
 <section id="start">
   <div class="wrap">
     <h2>Get Started</h2>
-    <p class="status">Coming soon</p>
+    <p><a class="btn download" href="https://github.com/yiannias/StairPlanner-AutoCAD/releases/download/v0.1.5-beta/StairPlanner_0.1.5.exe">Download installer</a></p>
+    <p class="lead">Beta 0.1.5. The installer is not code-signed yet, so Windows SmartScreen may show "Windows protected your PC". Click <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
+    <p class="lead">Installer SHA-256<br><code style="word-break:break-all">06d65444dadc1a380af6231096e24b7b8be46f9444a04a07d9bcfae9124085ff</code></p>
     <p class="lead">Open Stair Planner in AutoCAD. Have the floor heights and shaft dimensions ready.</p>
     <div class="ways">
       <figure><div class="shotlet"><img src="assets/ribbon-button.png" alt="The Toolkit panel on the Add-ins ribbon tab"></div><figcaption><strong>Ribbon:</strong> the button on the Add-ins tab.</figcaption></figure>
@@ -205,7 +207,7 @@
 <section>
   <div class="wrap">
     <h2>Why This Exists</h2>
-    <p class="lead">Stair Planner began as a personal project to study stair options quickly, before drawing them. It is noncommercial and will be free for any AutoCAD user.</p>
+    <p class="lead">Stair Planner began as a personal project to study stair options quickly, before drawing them. It is noncommercial and free for any AutoCAD user.</p>
     <p class="lead">Report a bug, suggest an idea, or share what worked and what did not. <a href="mailto:info@layerherd.com?subject=Stair%20Planner%20feedback">info@layerherd.com</a></p>
   </div>
 </section>
@@ -213,7 +215,7 @@
 <section id="about">
   <div class="wrap">
     <h2>About Stair Planner</h2>
-    <p class="lead">Stair Planner is open source, under the MIT License, and will be free. The code is <a href="https://github.com/yiannias/StairPlanner-AutoCAD">on GitHub</a>. It is built with a shared library, <a href="https://github.com/yiannias/AcadBridgeKit">AcadBridgeKit</a>, which is public.</p>
+    <p class="lead">Stair Planner is open source, under the MIT License, and free. The code is <a href="https://github.com/yiannias/StairPlanner-AutoCAD">on GitHub</a>. It is built with a shared library, <a href="https://github.com/yiannias/AcadBridgeKit">AcadBridgeKit</a>, which is public.</p>
     <p class="lead">Engagement, feedback, and suggestions are welcome, and you do not need to write code. Describe what works, what gets in your way, and what your office would need. Email <a href="mailto:info@layerherd.com">info@layerherd.com</a>.</p>
   </div>
 </section>
@@ -221,7 +223,7 @@
 <section id="code-signing-policy" class="alt">
   <div class="wrap">
     <h2>Code Signing Policy</h2>
-    <p class="lead">Stair Planner is not released or code-signed yet. Early releases will be unsigned, so Windows SmartScreen may warn when you run the installer. The maintainer plans to apply to SignPath Foundation for free code signing.</p>
+    <p class="lead">Stair Planner is not code-signed yet. Releases are unsigned, so Windows SmartScreen may warn when you run the installer. The maintainer plans to apply to SignPath Foundation for free code signing.</p>
     <p class="lead"><strong>Team roles:</strong> Author and approver: Chris Yiannias (GitHub: yiannias). Reviewer: none (single maintainer).</p>
     <p class="lead">When signing is in place, only release binaries built from the tagged source will be signed, and the maintainer will approve each signing request. Signed files will be the Windows installer and the AutoCAD plug-in and window-program binaries it contains.</p>
   </div>

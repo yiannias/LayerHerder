@@ -257,3 +257,5 @@ details p { margin-top: 10px; }
   .sibcard { gap: 16px; }
   .sibcard img { width: 76px; height: 76px; }
 }
+
+.btn.download { background: var(--accent); color: #0b0c0e; }
